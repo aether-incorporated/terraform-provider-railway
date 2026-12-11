@@ -443,14 +443,14 @@ func testAccCheckSiblingServiceInstanceAbsent(state *terraform.State) error {
 func TestExpandServiceInstanceEnvironmentPatchDeploySettings(t *testing.T) {
 	data := ServiceInstanceResourceModel{
 		ServiceId:               types.StringValue("service-id"),
-		PreDeployCommand:        types.ListValueMust(types.StringType, []attr.Value{types.StringValue("migrate"), types.StringValue("seed")}),
+		PreDeployCommand:        types.ListValueMust(types.StringType, []attr.Value{types.StringValue("migrate")}),
 		RestartPolicyType:       types.StringValue("ALWAYS"),
 		RestartPolicyMaxRetries: types.Int64Value(0),
 	}
 
 	got := expandServiceInstanceEnvironmentPatch(data, nil, railway.EnvironmentConfig{})
 	deploy := got.Services["service-id"].Deploy
-	if len(deploy.PreDeployCommand) != 2 || deploy.PreDeployCommand[0] != "migrate" || deploy.PreDeployCommand[1] != "seed" {
+	if len(deploy.PreDeployCommand) != 1 || deploy.PreDeployCommand[0] != "migrate" {
 		t.Fatalf("unexpected pre-deploy command: %#v", deploy.PreDeployCommand)
 	}
 	if deploy.RestartPolicyType == nil || *deploy.RestartPolicyType != "ALWAYS" {
@@ -477,9 +477,8 @@ func TestAccServiceInstanceResourceDeploySettings(t *testing.T) {
 			{
 				Config: testAccServiceInstanceResourceDeploySettingsConfig(projectName),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.#", "2"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.#", "1"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.0", "/whoami --version"),
-					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.1", "/whoami --help"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_type", "ALWAYS"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_max_retries", "3"),
 				),
@@ -510,9 +509,10 @@ resource "railway_service_instance" "test" {
   environment_id             = railway_project.test_instance.default_environment.id
   service_id                 = railway_service.test_instance.id
   source_image               = "traefik/whoami:v1.10"
-  pre_deploy_command         = ["/whoami --version", "/whoami --help"]
+  pre_deploy_command         = ["/whoami --version"]
   restart_policy_type        = "ALWAYS"
   restart_policy_max_retries = 3
+  regions = { "us-west2" = { num_replicas = 1 } }
 }
 `, testAccServiceInstanceProjectConfig(projectName))
 }

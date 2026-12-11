@@ -40,7 +40,7 @@ resource "railway_service_instance" "api" {
 - `healthcheck_path` (String) HTTP path Railway uses to check this service instance. Omit to disable the healthcheck.
 - `healthcheck_timeout` (Number) Maximum healthcheck duration in seconds. Omit or set to zero to reset the timeout.
 - `memory_gb` (Number) Memory in GB allocated to this service instance. Omit or set to zero to reset the memory override.
-- `pre_deploy_command` (List of String) Commands Railway runs before each deployment of this service instance, in order. Omit to remove the pre-deploy step.
+- `pre_deploy_command` (List of String) Command Railway runs before deployment, supplied as a list with at most one entry. Omit to remove the pre-deploy step.
 - `regions` (Attributes Map) Region and replica overrides for this service instance. Omit to let Railway choose the effective placement. After import, configure this attribute explicitly to retain the existing placement as an override. (see [below for nested schema](#nestedatt--regions))
 - `restart_policy_max_retries` (Number) Maximum number of restarts under `ON_FAILURE`. **Default** `10`.
 - `restart_policy_type` (String) Restart policy of this service instance: `ON_FAILURE`, `ALWAYS` or `NEVER`. **Default** `ON_FAILURE`.

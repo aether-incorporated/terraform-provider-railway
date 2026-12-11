@@ -9,6 +9,7 @@ import (
 	"github.com/aether-incorporated/terraform-provider-railway/internal/railway"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -227,7 +228,8 @@ func (r *ServiceInstanceResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"pre_deploy_command": schema.ListAttribute{
-				MarkdownDescription: "Commands Railway runs before each deployment of this service instance, in order. Omit to remove the pre-deploy step.",
+				MarkdownDescription: "Command Railway runs before deployment, supplied as a list with at most one entry. Omit to remove the pre-deploy step.",
+				Validators:          []validator.List{listvalidator.SizeAtMost(1)},
 				ElementType:         types.StringType,
 				Optional:            true,
 				Computed:            true,
