@@ -19,3 +19,5 @@ bindings:
     type: map[string]interface{}
   DisplayConfig:
     type: encoding/json.RawMessage
+  ObservabilityDashboardItemConfigInput:
+    type: encoding/json.RawMessage

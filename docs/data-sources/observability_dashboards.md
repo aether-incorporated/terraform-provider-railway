@@ -36,7 +36,7 @@ data "railway_observability_dashboards" "production" {
 Read-Only:
 
 - `id` (String) Railway dashboard ID.
-- `items` (Attributes List) Widgets in the order returned by Railway. (see [below for nested schema](#nestedatt--dashboards--items))
+- `items` (Attributes List) Widgets sorted by instance ID. Display configuration determines their positions. (see [below for nested schema](#nestedatt--dashboards--items))
 - `revision` (String) Dashboard revision reported by Railway.
 
 <a id="nestedatt--dashboards--items"></a>
@@ -49,5 +49,6 @@ Read-Only:
 - `description` (String)
 - `display_config_json` (String) Railway display configuration as normalized JSON.
 - `id` (String) Dashboard item instance ID.
+- `monitor_ids` (List of String) IDs of monitors attached to this widget.
 - `name` (String)
 - `type` (String)

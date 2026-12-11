@@ -161,11 +161,12 @@ func (v *DashboardItemsObservabilityDashboardItemInstance) GetDashboardItem() Da
 
 // DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem includes the requested fields of the GraphQL type ObservabilityDashboardItem.
 type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem struct {
-	Id          string                                                                                        `json:"id"`
-	Name        string                                                                                        `json:"name"`
-	Description *string                                                                                       `json:"description"`
-	Type        ObservabilityDashboardItemType                                                                `json:"type"`
-	Config      DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig `json:"config"`
+	Id          string                                                                                                                         `json:"id"`
+	Name        string                                                                                                                         `json:"name"`
+	Monitors    []DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor `json:"monitors"`
+	Description *string                                                                                                                        `json:"description"`
+	Type        ObservabilityDashboardItemType                                                                                                 `json:"type"`
+	Config      DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig                                  `json:"config"`
 }
 
 // GetId returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Id, and is useful for accessing the field via an interface.
@@ -176,6 +177,11 @@ func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabil
 // GetName returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Name, and is useful for accessing the field via an interface.
 func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetName() string {
 	return v.Name
+}
+
+// GetMonitors returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Monitors, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetMonitors() []DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor {
+	return v.Monitors
 }
 
 // GetDescription returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Description, and is useful for accessing the field via an interface.
@@ -237,6 +243,16 @@ func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabil
 // GetResourceIds returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.ResourceIds, and is useful for accessing the field via an interface.
 func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetResourceIds() []string {
 	return v.ResourceIds
+}
+
+// DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor includes the requested fields of the GraphQL type ObservabilityDashboardMonitor.
+type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor struct {
+	Id string `json:"id"`
+}
+
+// GetId returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor.Id, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemMonitorsObservabilityDashboardMonitor) GetId() string {
+	return v.Id
 }
 
 type EgressGatewayCreateInput struct {
@@ -423,6 +439,45 @@ const (
 	MetricMeasurementUnrecognized           MetricMeasurement = "UNRECOGNIZED"
 )
 
+type ObservabilityDashboardCreateInput struct {
+	EnvironmentId string `json:"environmentId"`
+	// If no items are provided, a default dashboard will be created.
+	Items []ObservabilityDashboardUpdateInput `json:"items"`
+}
+
+// GetEnvironmentId returns ObservabilityDashboardCreateInput.EnvironmentId, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardCreateInput) GetEnvironmentId() string { return v.EnvironmentId }
+
+// GetItems returns ObservabilityDashboardCreateInput.Items, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardCreateInput) GetItems() []ObservabilityDashboardUpdateInput {
+	return v.Items
+}
+
+type ObservabilityDashboardItemCreateInput struct {
+	Config      json.RawMessage                `json:"config"`
+	Description *string                        `json:"description"`
+	Id          string                         `json:"id"`
+	Name        string                         `json:"name"`
+	Type        ObservabilityDashboardItemType `json:"type"`
+}
+
+// GetConfig returns ObservabilityDashboardItemCreateInput.Config, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardItemCreateInput) GetConfig() json.RawMessage { return v.Config }
+
+// GetDescription returns ObservabilityDashboardItemCreateInput.Description, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardItemCreateInput) GetDescription() *string { return v.Description }
+
+// GetId returns ObservabilityDashboardItemCreateInput.Id, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardItemCreateInput) GetId() string { return v.Id }
+
+// GetName returns ObservabilityDashboardItemCreateInput.Name, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardItemCreateInput) GetName() string { return v.Name }
+
+// GetType returns ObservabilityDashboardItemCreateInput.Type, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardItemCreateInput) GetType() ObservabilityDashboardItemType {
+	return v.Type
+}
+
 type ObservabilityDashboardItemType string
 
 const (
@@ -436,6 +491,25 @@ const (
 	ObservabilityDashboardItemTypeServiceMetricsItem ObservabilityDashboardItemType = "SERVICE_METRICS_ITEM"
 	ObservabilityDashboardItemTypeVolumeMetricsItem  ObservabilityDashboardItemType = "VOLUME_METRICS_ITEM"
 )
+
+type ObservabilityDashboardUpdateInput struct {
+	DashboardItem ObservabilityDashboardItemCreateInput `json:"dashboardItem"`
+	DisplayConfig json.RawMessage                       `json:"displayConfig"`
+	Id            string                                `json:"id"`
+}
+
+// GetDashboardItem returns ObservabilityDashboardUpdateInput.DashboardItem, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardUpdateInput) GetDashboardItem() ObservabilityDashboardItemCreateInput {
+	return v.DashboardItem
+}
+
+// GetDisplayConfig returns ObservabilityDashboardUpdateInput.DisplayConfig, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardUpdateInput) GetDisplayConfig() json.RawMessage {
+	return v.DisplayConfig
+}
+
+// GetId returns ObservabilityDashboardUpdateInput.Id, and is useful for accessing the field via an interface.
+func (v *ObservabilityDashboardUpdateInput) GetId() string { return v.Id }
 
 // Project includes the GraphQL fields of Project requested by the fragment Project.
 type Project struct {
@@ -999,6 +1073,16 @@ func (v *__createManagedVolumeInput) GetProjectId() string { return v.ProjectId 
 // GetMountPath returns __createManagedVolumeInput.MountPath, and is useful for accessing the field via an interface.
 func (v *__createManagedVolumeInput) GetMountPath() string { return v.MountPath }
 
+// __createObservabilityDashboardInput is used internally by genqlient
+type __createObservabilityDashboardInput struct {
+	Input ObservabilityDashboardCreateInput `json:"input"`
+}
+
+// GetInput returns __createObservabilityDashboardInput.Input, and is useful for accessing the field via an interface.
+func (v *__createObservabilityDashboardInput) GetInput() ObservabilityDashboardCreateInput {
+	return v.Input
+}
+
 // __createProjectInput is used internally by genqlient
 type __createProjectInput struct {
 	Input ProjectCreateInput `json:"input"`
@@ -1457,6 +1541,24 @@ func (v *__updateManagedVolumeInstanceInput) GetServiceId() *string { return v.S
 // GetMountPath returns __updateManagedVolumeInstanceInput.MountPath, and is useful for accessing the field via an interface.
 func (v *__updateManagedVolumeInstanceInput) GetMountPath() string { return v.MountPath }
 
+// __updateObservabilityDashboardInput is used internally by genqlient
+type __updateObservabilityDashboardInput struct {
+	Id       string                              `json:"id"`
+	Items    []ObservabilityDashboardUpdateInput `json:"items"`
+	Revision string                              `json:"revision"`
+}
+
+// GetId returns __updateObservabilityDashboardInput.Id, and is useful for accessing the field via an interface.
+func (v *__updateObservabilityDashboardInput) GetId() string { return v.Id }
+
+// GetItems returns __updateObservabilityDashboardInput.Items, and is useful for accessing the field via an interface.
+func (v *__updateObservabilityDashboardInput) GetItems() []ObservabilityDashboardUpdateInput {
+	return v.Items
+}
+
+// GetRevision returns __updateObservabilityDashboardInput.Revision, and is useful for accessing the field via an interface.
+func (v *__updateObservabilityDashboardInput) GetRevision() string { return v.Revision }
+
 // __updateProjectInput is used internally by genqlient
 type __updateProjectInput struct {
 	Id    string             `json:"id"`
@@ -1859,6 +1961,17 @@ func (v *createManagedVolumeVolumeCreateVolume) __premarshalJSON() (*__premarsha
 	retval.Name = v.ManagedVolume.Name
 	retval.ProjectId = v.ManagedVolume.ProjectId
 	return &retval, nil
+}
+
+// createObservabilityDashboardResponse is returned by createObservabilityDashboard on success.
+type createObservabilityDashboardResponse struct {
+	// Create an observability dashboard
+	ObservabilityDashboardCreate bool `json:"observabilityDashboardCreate"`
+}
+
+// GetObservabilityDashboardCreate returns createObservabilityDashboardResponse.ObservabilityDashboardCreate, and is useful for accessing the field via an interface.
+func (v *createObservabilityDashboardResponse) GetObservabilityDashboardCreate() bool {
+	return v.ObservabilityDashboardCreate
 }
 
 // createProjectProjectCreateProject includes the requested fields of the GraphQL type Project.
@@ -4316,6 +4429,17 @@ func (v *updateManagedVolumeVolumeUpdateVolume) __premarshalJSON() (*__premarsha
 	return &retval, nil
 }
 
+// updateObservabilityDashboardResponse is returned by updateObservabilityDashboard on success.
+type updateObservabilityDashboardResponse struct {
+	// Update an observability dashboard
+	ObservabilityDashboardUpdate bool `json:"observabilityDashboardUpdate"`
+}
+
+// GetObservabilityDashboardUpdate returns updateObservabilityDashboardResponse.ObservabilityDashboardUpdate, and is useful for accessing the field via an interface.
+func (v *updateObservabilityDashboardResponse) GetObservabilityDashboardUpdate() bool {
+	return v.ObservabilityDashboardUpdate
+}
+
 // updateProjectProjectUpdateProject includes the requested fields of the GraphQL type Project.
 type updateProjectProjectUpdateProject struct {
 	Project `json:"-"`
@@ -4737,6 +4861,36 @@ fragment ManagedVolume on Volume {
 	var err error
 
 	var data createManagedVolumeResponse
+	resp := &graphql.Response{Data: &data}
+
+	err = client.MakeRequest(
+		ctx,
+		req,
+		resp,
+	)
+
+	return &data, err
+}
+
+func createObservabilityDashboard(
+	ctx context.Context,
+	client graphql.Client,
+	input ObservabilityDashboardCreateInput,
+) (*createObservabilityDashboardResponse, error) {
+	req := &graphql.Request{
+		OpName: "createObservabilityDashboard",
+		Query: `
+mutation createObservabilityDashboard ($input: ObservabilityDashboardCreateInput!) {
+	observabilityDashboardCreate(input: $input)
+}
+`,
+		Variables: &__createObservabilityDashboardInput{
+			Input: input,
+		},
+	}
+	var err error
+
+	var data createObservabilityDashboardResponse
 	resp := &graphql.Response{Data: &data}
 
 	err = client.MakeRequest(
@@ -5762,6 +5916,9 @@ fragment Dashboard on ObservabilityDashboard {
 		dashboardItem {
 			id
 			name
+			monitors {
+				id
+			}
 			description
 			type
 			config {
@@ -6383,6 +6540,40 @@ mutation updateManagedVolumeInstance ($volumeId: String!, $environmentId: String
 	var err error
 
 	var data updateManagedVolumeInstanceResponse
+	resp := &graphql.Response{Data: &data}
+
+	err = client.MakeRequest(
+		ctx,
+		req,
+		resp,
+	)
+
+	return &data, err
+}
+
+func updateObservabilityDashboard(
+	ctx context.Context,
+	client graphql.Client,
+	id string,
+	items []ObservabilityDashboardUpdateInput,
+	revision string,
+) (*updateObservabilityDashboardResponse, error) {
+	req := &graphql.Request{
+		OpName: "updateObservabilityDashboard",
+		Query: `
+mutation updateObservabilityDashboard ($id: String!, $items: [ObservabilityDashboardUpdateInput!]!, $revision: String!) {
+	observabilityDashboardUpdate(id: $id, input: $items, revision: $revision)
+}
+`,
+		Variables: &__updateObservabilityDashboardInput{
+			Id:       id,
+			Items:    items,
+			Revision: revision,
+		},
+	}
+	var err error
+
+	var data updateObservabilityDashboardResponse
 	resp := &graphql.Response{Data: &data}
 
 	err = client.MakeRequest(
