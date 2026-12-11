@@ -1,4 +1,4 @@
-# Environment dashboards and sealed shared variables
+# Environment dashboards, sealed shared variables, and variable references
 
 ## Environment dashboards
 
@@ -39,3 +39,25 @@ The existing shared mutation omits serviceId. Its input has no sealing flag. The
 **Variable collections.** Keep the first change scoped to individual shared keys. Existing collections manage multiple readable service variables and determine membership from returned values. Mixing sealed and readable entries needs separate rules for metadata-based membership, per-key rotation, and partial batch failure. Individual sealed service variables already cover the immediate use case.
 
 References: [service variable lifecycle](../../../internal/provider/resource_variable.go), [shared variable lifecycle](../../../internal/provider/resource_shared_variable.go), [patch helpers](../../../internal/railway/environment_config.go), [Railway variable semantics](https://docs.railway.com/variables#sealed-variables).
+
+## Reference a variable from another service
+
+Expose a computed, non-sensitive string named `reference` on both individual variable resources. A consumer assigns it to its existing `value` argument. Terraform tracks the dependency and sends the literal Railway expression. Railway resolves it in the consumer's environment. Keep the source and consumer in the same project and environment when the intent is to consume that specific source.
+
+| Terraform expression | Example string sent to Railway |
+| --- | --- |
+| `railway_shared_variable.signing_key.reference` | `${{ shared.SIGNING_KEY }}` |
+| `railway_variable.postgres_password.reference` | `${{ postgres.POSTGRES_PASSWORD }}` |
+
+```hcl
+resource "railway_variable" "api_db_password" {
+  service_id     = railway_service.api.id
+  environment_id = railway_variable.postgres_password.environment_id
+  name           = "DB_PASSWORD"
+  value          = railway_variable.postgres_password.reference
+}
+```
+
+Build the expression from the Railway variable name and either the literal namespace `shared` or the owning service's current Railway name. Preserve spelling and case. A reference can be computed for a sealed source using metadata alone. Rotation leaves the expression unchanged. After a service rename, refresh must expose the new name so a subsequent plan can reconcile consumers. Import and refresh of existing state must populate the attribute without writing to Railway. This feature can ship independently of sealed shared-variable support.
+
+[Railway reference syntax](https://docs.railway.com/variables#reference-variables)

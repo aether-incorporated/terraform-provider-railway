@@ -1,6 +1,6 @@
 # Implementation plan
 
-The two tracks can ship independently. The [design](../specs/2026-12-11-dashboards-and-shared-secrets-design.md) defines Terraform behavior. Use a disposable Railway environment for the API checks. Use synthetic values throughout.
+Dashboards, sealed shared variables, and variable references can ship independently. The [design](../specs/2026-12-11-dashboards-and-shared-secrets-design.md) defines Terraform behavior. Use a disposable Railway environment for the API checks. Use synthetic values throughout.
 
 ## 1. Read environment dashboards
 
@@ -44,3 +44,11 @@ query getObservabilityDashboards($environmentId: String!, $after: String) {
 - [ ] Extend `internal/provider/resource_shared_variable.go` using the schema validators and write-only configuration access in `resource_variable.go`. Preserve the readable path and existing import format. Use scoped, paginated metadata for refresh/import; only confirmed absence removes state. Surface permission or patch failures.
 - [ ] Extend `internal/provider/resource_shared_variable_test.go` for readable state from older versions, duplicate names across scopes, readable-to-sealed, import at version 1, rotation at version 2, empty second plan, replacement on unseal, and external deletion. Assert the synthetic secret is absent from the saved plan and state. Verify previously staged changes remain untouched on a refused patch.
 - [ ] Add the write-only example under `examples/resources/railway_shared_variable/resource.tf`, regenerate docs, and run `go test ./...`. In the dedicated test workspace run `TF_ACC=1 go test ./internal/provider -run 'TestAcc(ObservabilityDashboard|SharedVariable)' -v -timeout 120m`. Inspect the actual tests executed and the remaining remote fixtures.
+
+## 4. Expose variable reference strings
+
+- [ ] Add a computed `reference` string to the schemas and state models in `internal/provider/resource_variable.go` and `internal/provider/resource_shared_variable.go`. Use one formatter for the literal Railway expression. Add cases for `shared.SIGNING_KEY` and `postgres.POSTGRES_PASSWORD` that assert the exact strings in the design, including braces, spaces, and case.
+- [ ] Populate the shared reference from the key name. For service variables, reuse the service name returned by `getService` in `internal/provider/resource_service.graphql` where already available. On refresh, resolve the current owner name by service ID after confirming the variable exists. Propagate lookup failures as diagnostics. Cover create, update and post-import refresh on both readable and sealed service paths.
+- [ ] Extend `internal/provider/resource_variable_test.go` and `internal/provider/resource_shared_variable_test.go` with consumers that set `value` directly from each source's `.reference`. Check the unrendered value, import parity, and a stable second plan. Refresh state created before the attribute existed and assert zero Railway writes. Rotate a synthetic sealed source and check that its reference stays stable and the secret is absent from both resources' state.
+- [ ] Rename the owning service, refresh, and verify that the source reference updates and the consumer converges to the new expression. Exercise a Terraform-managed rename as well as an external rename. Record whether a subsequent plan is needed when Railway performs the rename after Terraform's planning refresh.
+- [ ] Add consumer examples under `examples/resources/railway_variable/resource.tf` and `examples/resources/railway_shared_variable/resource.tf`. Run `go generate ./...`, `go test ./...`, and the dedicated-workspace acceptance cases with `TF_ACC=1 go test ./internal/provider -run 'TestAcc(Variable|SharedVariable)' -v -timeout 120m`.
