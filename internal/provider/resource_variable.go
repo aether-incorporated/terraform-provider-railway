@@ -31,6 +31,7 @@ type VariableResource struct {
 }
 
 type VariableResourceModel struct {
+	Reference             types.String `tfsdk:"reference"`
 	Id                    types.String `tfsdk:"id"`
 	Name                  types.String `tfsdk:"name"`
 	Value                 types.String `tfsdk:"value"`
@@ -49,6 +50,10 @@ func (r *VariableResource) Schema(ctx context.Context, req resource.SchemaReques
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Railway service variable. Configure exactly one of `value` for a readable variable or `value_wo` with `value_wo_version` for a sealed variable whose value must not be stored in Terraform state. Changes to variables trigger service redeployment.",
 		Attributes: map[string]schema.Attribute{
+			"reference": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "Railway reference expression for this variable. Assign it to a variable's `value` in the same project and environment.",
+			},
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the variable.",
 				Computed:            true,
@@ -63,37 +68,9 @@ func (r *VariableResource) Schema(ctx context.Context, req resource.SchemaReques
 					stringvalidator.UTF8LengthAtLeast(1),
 				},
 			},
-			"value": schema.StringAttribute{
-				MarkdownDescription: "Readable value stored in Terraform state.",
-				Optional:            true,
-				Sensitive:           true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplaceIf(
-						replaceWhenUnsealing,
-						"Changing a sealed variable to a readable variable requires replacement.",
-						"Changing a sealed variable to a readable variable requires replacement.",
-					),
-				},
-				Validators: []validator.String{
-					stringvalidator.ExactlyOneOf(path.MatchRoot("value_wo")),
-				},
-			},
-			"value_wo": schema.StringAttribute{
-				MarkdownDescription: "Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.",
-				Optional:            true,
-				WriteOnly:           true,
-				Validators: []validator.String{
-					stringvalidator.AlsoRequires(path.MatchRoot("value_wo_version")),
-				},
-			},
-			"value_wo_version": schema.Int64Attribute{
-				MarkdownDescription: "Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.",
-				Optional:            true,
-				Validators: []validator.Int64{
-					int64validator.AtLeast(1),
-					int64validator.AlsoRequires(path.MatchRoot("value_wo")),
-				},
-			},
+			"value":            variableValueAttribute(),
+			"value_wo":         variableWriteOnlyAttribute(),
+			"value_wo_version": variableVersionAttribute(),
 			"environment_id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the environment the variable belongs to.",
 				Required:            true,
@@ -161,6 +138,7 @@ func (r *VariableResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	data.ProjectId = types.StringValue(service.Service.ProjectId)
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	if err := r.upsertVariable(ctx, data, config.ValueWriteOnly.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create variable, got error: %s", err))
 		return
@@ -198,41 +176,28 @@ func (r *VariableResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 
+	var exists bool
+	var err error
 	if data.isSealed() {
-		exists, err := sealedVariableExists(
-			ctx,
-			*r.client,
-			data.EnvironmentId.ValueString(),
-			data.ServiceId.ValueString(),
-			data.Name.ValueString(),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read sealed variable, got error: %s", err))
-			return
-		}
-		if !exists {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		data.Id = types.StringValue(variableID(
-			data.ServiceId.ValueString(),
-			data.EnvironmentId.ValueString(),
-			data.Name.ValueString(),
-		))
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
+		exists, err = sealedVariableExists(ctx, *r.client, data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString())
+		data.Id = types.StringValue(variableID(data.ServiceId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString()))
+	} else {
+		exists, err = getVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString(), data)
 	}
-
-	exists, err := getVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString(), data)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read variable, got error: %s", err))
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read variable: %s", err))
 		return
 	}
 	if !exists {
 		resp.State.RemoveResource(ctx)
 		return
 	}
+	service, err := getService(ctx, *r.client, data.ServiceId.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read service: %s", err))
+		return
+	}
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -249,6 +214,12 @@ func (r *VariableResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	service, err := getService(ctx, *r.client, data.ServiceId.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read service: %s", err))
+		return
+	}
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	data.ProjectId = state.ProjectId
 	if err := r.upsertVariable(ctx, data, config.ValueWriteOnly.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update variable, got error: %s", err))
@@ -424,11 +395,16 @@ func (r *VariableResource) deleteSealedVariable(ctx context.Context, data *Varia
 }
 
 func sealedVariableExists(ctx context.Context, client graphql.Client, environmentId string, serviceId string, name string) (bool, error) {
+	_, sealed, err := lookupVariableSeal(ctx, client, environmentId, serviceId, name)
+	return sealed, err
+}
+
+func lookupVariableSeal(ctx context.Context, client graphql.Client, environmentId, serviceId, name string) (found, sealed bool, err error) {
 	var after *string
 	for {
 		response, err := getEnvironmentVariables(ctx, client, environmentId, after)
 		if err != nil {
-			return false, err
+			return false, false, err
 		}
 
 		variables := response.Environment.Variables
@@ -436,12 +412,12 @@ func sealedVariableExists(ctx context.Context, client graphql.Client, environmen
 			variable := edge.Node
 			if variable.ServiceId == serviceId &&
 				variable.Name == name {
-				return variable.IsSealed, nil
+				return true, variable.IsSealed, nil
 			}
 		}
 
 		if !variables.PageInfo.HasNextPage {
-			return false, nil
+			return false, false, nil
 		}
 		after = &variables.PageInfo.EndCursor
 	}
@@ -457,4 +433,49 @@ func variableID(serviceID string, environmentID string, name string) string {
 
 func replaceWhenUnsealing(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
 	resp.RequiresReplace = req.StateValue.IsNull() && !req.PlanValue.IsNull()
+}
+
+func variableReference(namespace, name string) types.String {
+	return types.StringValue(fmt.Sprintf("${{%s.%s}}", namespace, name))
+}
+
+func variableValueAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: "Readable value stored in Terraform state.",
+		Optional:            true,
+		Sensitive:           true,
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.RequiresReplaceIf(
+				replaceWhenUnsealing,
+				"Changing a sealed variable to a readable variable requires replacement.",
+				"Changing a sealed variable to a readable variable requires replacement.",
+			),
+		},
+		Validators: []validator.String{
+			stringvalidator.ExactlyOneOf(path.MatchRoot("value_wo")),
+		},
+	}
+}
+
+func variableWriteOnlyAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: "Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.",
+		Optional:            true,
+		WriteOnly:           true,
+		Sensitive:           true,
+		Validators: []validator.String{
+			stringvalidator.AlsoRequires(path.MatchRoot("value_wo_version")),
+		},
+	}
+}
+
+func variableVersionAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		MarkdownDescription: "Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.",
+		Optional:            true,
+		Validators: []validator.Int64{
+			int64validator.AtLeast(1),
+			int64validator.AlsoRequires(path.MatchRoot("value_wo")),
+		},
+	}
 }

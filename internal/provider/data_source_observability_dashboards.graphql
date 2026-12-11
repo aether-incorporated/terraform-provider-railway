@@ -1,0 +1,40 @@
+fragment Dashboard on ObservabilityDashboard {
+  id
+  revision
+  items {
+    id
+    displayConfig
+    dashboardItem {
+      id
+      name
+      monitors { id }
+      # @genqlient(pointer: true)
+      description
+      type
+      config {
+        # @genqlient(pointer: true)
+        logsFilter
+        # @genqlient(pointer: true)
+        httpMetric
+        # @genqlient(pointer: true)
+        query
+        # @genqlient(pointer: true)
+        visualization
+        measurements
+        projectUsageProperties
+        resourceIds
+      }
+    }
+  }
+}
+
+query getObservabilityDashboards(
+  $environmentId: String!
+  # @genqlient(pointer: true)
+  $after: String
+) {
+  observabilityDashboards(environmentId: $environmentId, first: 100, after: $after) {
+    edges { node { ...Dashboard } }
+    pageInfo { endCursor hasNextPage }
+  }
+}

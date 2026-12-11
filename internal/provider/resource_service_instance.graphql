@@ -7,6 +7,8 @@
 # @genqlient(for: "ServiceInstance.startCommand", pointer: true)
 # @genqlient(for: "ServiceInstance.healthcheckPath", pointer: true)
 # @genqlient(for: "ServiceInstance.healthcheckTimeout", pointer: true)
+# @genqlient(for: "ServiceInstance.preDeployCommand", bind: "[]string")
+# @genqlient(for: "ServiceInstance.restartPolicyType", bind: "string")
 query getManagedServiceInstance(
   $environmentId: String!
   $serviceId: String!
@@ -22,6 +24,9 @@ query getManagedServiceInstance(
     startCommand
     healthcheckPath
     healthcheckTimeout
+    preDeployCommand
+    restartPolicyType
+    restartPolicyMaxRetries
   }
   environment(id: $environmentId) {
     config(decryptVariables: false)

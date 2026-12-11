@@ -1,0 +1,15 @@
+# @genqlient(for: "ObservabilityDashboardItemCreateInput.description", pointer: true)
+mutation createObservabilityDashboard(
+  $input: ObservabilityDashboardCreateInput!
+) {
+  observabilityDashboardCreate(input: $input)
+}
+
+# @genqlient(for: "ObservabilityDashboardItemCreateInput.description", pointer: true)
+mutation updateObservabilityDashboard(
+  $id: String!
+  $items: [ObservabilityDashboardUpdateInput!]!
+  $revision: String!
+) {
+  observabilityDashboardUpdate(id: $id, input: $items, revision: $revision)
+}

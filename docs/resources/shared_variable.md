@@ -3,12 +3,12 @@
 page_title: "railway_shared_variable Resource - terraform-provider-railway"
 subcategory: ""
 description: |-
-  Railway shared variable.
+  A variable shared within one Railway environment. Configure value for a readable variable, or value_wo and value_wo_version for a sealed variable. Changes can redeploy services that reference it.
 ---
 
 # railway_shared_variable (Resource)
 
-Railway shared variable.
+A variable shared within one Railway environment. Configure `value` for a readable variable, or `value_wo` and `value_wo_version` for a sealed variable. Changes can redeploy services that reference it.
 
 ## Example Usage
 
@@ -18,6 +18,31 @@ resource "railway_shared_variable" "example" {
   value          = "1234567890"
   project_id     = railway_project.example.id
   environment_id = railway_project.example.default_environment.id
+}
+
+resource "railway_variable" "consumer" {
+  service_id     = railway_service.api.id
+  environment_id = railway_shared_variable.example.environment_id
+  name           = "SENTRY_KEY"
+  value          = railway_shared_variable.example.reference
+}
+
+resource "railway_shared_variable" "signing_key" {
+  project_id       = railway_project.example.id
+  environment_id   = railway_project.example.default_environment.id
+  name             = "SIGNING_KEY"
+  value_wo         = var.signing_key
+  value_wo_version = var.signing_key_version
+}
+
+variable "signing_key" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+variable "signing_key_version" {
+  type = number
 }
 ```
 
@@ -29,11 +54,19 @@ resource "railway_shared_variable" "example" {
 - `environment_id` (String) Identifier of the environment the variable belongs to.
 - `name` (String) Name of the variable.
 - `project_id` (String) Identifier of the project the variable belongs to.
-- `value` (String, Sensitive) Value of the variable.
+
+### Optional
+
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
+- `value` (String, Sensitive) Readable value stored in Terraform state.
+- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.
+- `value_wo_version` (Number) Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.
 
 ### Read-Only
 
 - `id` (String) Identifier of the variable.
+- `reference` (String) Railway reference expression for this variable. Assign it to a variable's `value` in the same project and environment.
 
 ## Import
 
