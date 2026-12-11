@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/aether-incorporated/terraform-provider-railway/internal/railway"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -437,4 +438,81 @@ func testAccCheckSiblingServiceInstanceAbsent(state *terraform.State) error {
 	}
 
 	return nil
+}
+
+func TestExpandServiceInstanceEnvironmentPatchDeploySettings(t *testing.T) {
+	data := ServiceInstanceResourceModel{
+		ServiceId:               types.StringValue("service-id"),
+		PreDeployCommand:        types.ListValueMust(types.StringType, []attr.Value{types.StringValue("migrate"), types.StringValue("seed")}),
+		RestartPolicyType:       types.StringValue("ALWAYS"),
+		RestartPolicyMaxRetries: types.Int64Value(0),
+	}
+
+	got := expandServiceInstanceEnvironmentPatch(data, nil, railway.EnvironmentConfig{})
+	deploy := got.Services["service-id"].Deploy
+	if len(deploy.PreDeployCommand) != 2 || deploy.PreDeployCommand[0] != "migrate" || deploy.PreDeployCommand[1] != "seed" {
+		t.Fatalf("unexpected pre-deploy command: %#v", deploy.PreDeployCommand)
+	}
+	if deploy.RestartPolicyType == nil || *deploy.RestartPolicyType != "ALWAYS" {
+		t.Fatalf("unexpected restart policy type: %#v", deploy.RestartPolicyType)
+	}
+	if deploy.RestartPolicyMaxRetries == nil || *deploy.RestartPolicyMaxRetries != 0 {
+		t.Fatalf("expected zero retries to be sent, got %#v", deploy.RestartPolicyMaxRetries)
+	}
+
+	data.PreDeployCommand = types.ListValueMust(types.StringType, []attr.Value{})
+	got = expandServiceInstanceEnvironmentPatch(data, nil, railway.EnvironmentConfig{})
+	if deploy := got.Services["service-id"].Deploy; deploy.PreDeployCommand != nil {
+		t.Fatalf("expected an empty list to clear the pre-deploy command, got %#v", deploy.PreDeployCommand)
+	}
+}
+
+func TestAccServiceInstanceResourceDeploySettings(t *testing.T) {
+	projectName := "tf-acc-service-instance-" + acctest.RandStringFromCharSet(8, acctest.CharSetAlphaNum)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccServiceInstanceResourceDeploySettingsConfig(projectName),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.#", "2"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.0", "/whoami --version"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.1", "/whoami --help"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_type", "ALWAYS"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_max_retries", "3"),
+				),
+			},
+			{
+				ResourceName:      "railway_service_instance.test",
+				ImportState:       true,
+				ImportStateIdFunc: testAccServiceInstanceImportStateId,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccServiceInstanceResourceResetConfig(projectName),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("railway_service_instance.test", "pre_deploy_command.#", "0"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_type", "ON_FAILURE"),
+					resource.TestCheckResourceAttr("railway_service_instance.test", "restart_policy_max_retries", "10"),
+				),
+			},
+		},
+	})
+}
+
+func testAccServiceInstanceResourceDeploySettingsConfig(projectName string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "railway_service_instance" "test" {
+  environment_id             = railway_project.test_instance.default_environment.id
+  service_id                 = railway_service.test_instance.id
+  source_image               = "traefik/whoami:v1.10"
+  pre_deploy_command         = ["/whoami --version", "/whoami --help"]
+  restart_policy_type        = "ALWAYS"
+  restart_policy_max_retries = 3
+}
+`, testAccServiceInstanceProjectConfig(projectName))
 }

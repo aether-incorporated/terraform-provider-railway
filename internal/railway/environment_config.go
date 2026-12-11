@@ -27,13 +27,16 @@ type ServiceConfig struct {
 }
 
 type ServiceDeployConfig struct {
-	CronSchedule        *string                           `json:"cronSchedule"`
-	HealthcheckPath     *string                           `json:"healthcheckPath"`
-	HealthcheckTimeout  *int64                            `json:"healthcheckTimeout"`
-	LimitOverride       *ServiceLimitOverrideConfig       `json:"limitOverride,omitempty"`
-	MultiRegionConfig   map[string]*ServiceRegionConfig   `json:"multiRegionConfig"`
-	RegistryCredentials *ServiceRegistryCredentialsConfig `json:"registryCredentials"`
-	StartCommand        *string                           `json:"startCommand"`
+	CronSchedule            *string                           `json:"cronSchedule"`
+	HealthcheckPath         *string                           `json:"healthcheckPath"`
+	HealthcheckTimeout      *int64                            `json:"healthcheckTimeout"`
+	LimitOverride           *ServiceLimitOverrideConfig       `json:"limitOverride,omitempty"`
+	MultiRegionConfig       map[string]*ServiceRegionConfig   `json:"multiRegionConfig"`
+	PreDeployCommand        []string                          `json:"preDeployCommand"`
+	RegistryCredentials     *ServiceRegistryCredentialsConfig `json:"registryCredentials"`
+	RestartPolicyMaxRetries *int64                            `json:"restartPolicyMaxRetries"`
+	RestartPolicyType       *string                           `json:"restartPolicyType"`
+	StartCommand            *string                           `json:"startCommand"`
 }
 
 type ServiceLimitOverrideConfig struct {

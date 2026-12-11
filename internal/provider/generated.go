@@ -2765,13 +2765,16 @@ func (v *getManagedServiceInstanceResponse) GetServiceInstanceLimitOverride() ra
 
 // getManagedServiceInstanceServiceInstance includes the requested fields of the GraphQL type ServiceInstance.
 type getManagedServiceInstanceServiceInstance struct {
-	Source             *getManagedServiceInstanceServiceInstanceSourceServiceSource `json:"source"`
-	CronSchedule       *string                                                      `json:"cronSchedule"`
-	RootDirectory      *string                                                      `json:"rootDirectory"`
-	RailwayConfigFile  *string                                                      `json:"railwayConfigFile"`
-	StartCommand       *string                                                      `json:"startCommand"`
-	HealthcheckPath    *string                                                      `json:"healthcheckPath"`
-	HealthcheckTimeout *int                                                         `json:"healthcheckTimeout"`
+	Source                  *getManagedServiceInstanceServiceInstanceSourceServiceSource `json:"source"`
+	CronSchedule            *string                                                      `json:"cronSchedule"`
+	RootDirectory           *string                                                      `json:"rootDirectory"`
+	RailwayConfigFile       *string                                                      `json:"railwayConfigFile"`
+	StartCommand            *string                                                      `json:"startCommand"`
+	HealthcheckPath         *string                                                      `json:"healthcheckPath"`
+	HealthcheckTimeout      *int                                                         `json:"healthcheckTimeout"`
+	PreDeployCommand        []string                                                     `json:"preDeployCommand"`
+	RestartPolicyType       string                                                       `json:"restartPolicyType"`
+	RestartPolicyMaxRetries int                                                          `json:"restartPolicyMaxRetries"`
 }
 
 // GetSource returns getManagedServiceInstanceServiceInstance.Source, and is useful for accessing the field via an interface.
@@ -2801,6 +2804,21 @@ func (v *getManagedServiceInstanceServiceInstance) GetHealthcheckPath() *string 
 // GetHealthcheckTimeout returns getManagedServiceInstanceServiceInstance.HealthcheckTimeout, and is useful for accessing the field via an interface.
 func (v *getManagedServiceInstanceServiceInstance) GetHealthcheckTimeout() *int {
 	return v.HealthcheckTimeout
+}
+
+// GetPreDeployCommand returns getManagedServiceInstanceServiceInstance.PreDeployCommand, and is useful for accessing the field via an interface.
+func (v *getManagedServiceInstanceServiceInstance) GetPreDeployCommand() []string {
+	return v.PreDeployCommand
+}
+
+// GetRestartPolicyType returns getManagedServiceInstanceServiceInstance.RestartPolicyType, and is useful for accessing the field via an interface.
+func (v *getManagedServiceInstanceServiceInstance) GetRestartPolicyType() string {
+	return v.RestartPolicyType
+}
+
+// GetRestartPolicyMaxRetries returns getManagedServiceInstanceServiceInstance.RestartPolicyMaxRetries, and is useful for accessing the field via an interface.
+func (v *getManagedServiceInstanceServiceInstance) GetRestartPolicyMaxRetries() int {
+	return v.RestartPolicyMaxRetries
 }
 
 // getManagedServiceInstanceServiceInstanceSourceServiceSource includes the requested fields of the GraphQL type ServiceSource.
@@ -5246,6 +5264,9 @@ query getManagedServiceInstance ($environmentId: String!, $serviceId: String!) {
 		startCommand
 		healthcheckPath
 		healthcheckTimeout
+		preDeployCommand
+		restartPolicyType
+		restartPolicyMaxRetries
 	}
 	environment(id: $environmentId) {
 		config(decryptVariables: false)
