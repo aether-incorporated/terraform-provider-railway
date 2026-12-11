@@ -8,10 +8,13 @@
 
 ### Features
 
+- Manage a Railway environment dashboard with `railway_observability_dashboard`, including RailQL panels and widget layouts. Removing this resource from Terraform retains the remote dashboard.
+- Set `value_wo` and increment `value_wo_version` on `railway_shared_variable` to create or rotate a sealed shared secret without persisting its value in Terraform state.
+
 - Use `railway_variable.reference` or `railway_shared_variable.reference` as a consumer variable’s value to reference its source by name.
 - Read environment dashboard IDs, revisions, widgets, layouts and RailQL panel configuration with the `railway_observability_dashboards` data source.
 
-- Configure ordered pre-deploy commands and restart policies on `railway_service_instance`. On upgrade, declare any existing commands and nondefault restart settings you want to retain. Omission clears commands and selects `ON_FAILURE` with 10 retries.
+- Configure a pre-deploy command and restart policies on `railway_service_instance`. On upgrade, declare any existing commands and nondefault restart settings you want to retain. Omission clears commands and selects `ON_FAILURE` with 10 retries.
 - Route a `railway_service_domain` to a specific port with `target_port`. Removing the port restores automatic detection.
 
 - `railway_service_instance` gains `static_egress_enabled` and the computed `static_egress_ips`, so a service's static outbound addresses can be switched on and fed straight into a firewall allowlist such as an AWS security group. The default is `false`, so applying a configuration that omits it releases static egress that was enabled in the dashboard.
