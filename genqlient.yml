@@ -17,3 +17,5 @@ bindings:
     type: map[string]interface{}
   DeploymentMeta:
     type: map[string]interface{}
+  DisplayConfig:
+    type: encoding/json.RawMessage

@@ -123,6 +123,100 @@ func (v *CustomDomainStatusDnsRecordsDNSRecords) GetRequiredValue() string { ret
 // GetZone returns CustomDomainStatusDnsRecordsDNSRecords.Zone, and is useful for accessing the field via an interface.
 func (v *CustomDomainStatusDnsRecordsDNSRecords) GetZone() string { return v.Zone }
 
+// Dashboard includes the GraphQL fields of ObservabilityDashboard requested by the fragment Dashboard.
+type Dashboard struct {
+	Id    string                                             `json:"id"`
+	Items []DashboardItemsObservabilityDashboardItemInstance `json:"items"`
+}
+
+// GetId returns Dashboard.Id, and is useful for accessing the field via an interface.
+func (v *Dashboard) GetId() string { return v.Id }
+
+// GetItems returns Dashboard.Items, and is useful for accessing the field via an interface.
+func (v *Dashboard) GetItems() []DashboardItemsObservabilityDashboardItemInstance { return v.Items }
+
+// DashboardItemsObservabilityDashboardItemInstance includes the requested fields of the GraphQL type ObservabilityDashboardItemInstance.
+type DashboardItemsObservabilityDashboardItemInstance struct {
+	Id            string                                                                                  `json:"id"`
+	DisplayConfig json.RawMessage                                                                         `json:"displayConfig"`
+	DashboardItem DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem `json:"dashboardItem"`
+}
+
+// GetId returns DashboardItemsObservabilityDashboardItemInstance.Id, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstance) GetId() string { return v.Id }
+
+// GetDisplayConfig returns DashboardItemsObservabilityDashboardItemInstance.DisplayConfig, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstance) GetDisplayConfig() json.RawMessage {
+	return v.DisplayConfig
+}
+
+// GetDashboardItem returns DashboardItemsObservabilityDashboardItemInstance.DashboardItem, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstance) GetDashboardItem() DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem {
+	return v.DashboardItem
+}
+
+// DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem includes the requested fields of the GraphQL type ObservabilityDashboardItem.
+type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem struct {
+	Id          string                                                                                        `json:"id"`
+	Name        string                                                                                        `json:"name"`
+	Description *string                                                                                       `json:"description"`
+	Type        ObservabilityDashboardItemType                                                                `json:"type"`
+	Config      DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig `json:"config"`
+}
+
+// GetId returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Id, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetId() string {
+	return v.Id
+}
+
+// GetName returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Name, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetName() string {
+	return v.Name
+}
+
+// GetDescription returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Description, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetDescription() *string {
+	return v.Description
+}
+
+// GetType returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Type, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetType() ObservabilityDashboardItemType {
+	return v.Type
+}
+
+// GetConfig returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem.Config, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItem) GetConfig() DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig {
+	return v.Config
+}
+
+// DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig includes the requested fields of the GraphQL type ObservabilityDashboardItemConfig.
+type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig struct {
+	LogsFilter             *string                `json:"logsFilter"`
+	Measurements           []MetricMeasurement    `json:"measurements"`
+	ProjectUsageProperties []ProjectUsageProperty `json:"projectUsageProperties"`
+	ResourceIds            []string               `json:"resourceIds"`
+}
+
+// GetLogsFilter returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.LogsFilter, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetLogsFilter() *string {
+	return v.LogsFilter
+}
+
+// GetMeasurements returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.Measurements, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetMeasurements() []MetricMeasurement {
+	return v.Measurements
+}
+
+// GetProjectUsageProperties returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.ProjectUsageProperties, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetProjectUsageProperties() []ProjectUsageProperty {
+	return v.ProjectUsageProperties
+}
+
+// GetResourceIds returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.ResourceIds, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetResourceIds() []string {
+	return v.ResourceIds
+}
+
 type EgressGatewayCreateInput struct {
 	EnvironmentId string  `json:"environmentId"`
 	Region        *string `json:"region,omitempty"`
@@ -275,6 +369,33 @@ func (v *ManagedVolumeInstance) GetSizeMB() int { return v.SizeMB }
 
 // GetState returns ManagedVolumeInstance.State, and is useful for accessing the field via an interface.
 func (v *ManagedVolumeInstance) GetState() *VolumeState { return v.State }
+
+// A thing that can be measured on Railway.
+type MetricMeasurement string
+
+const (
+	MetricMeasurementBackupUsageGb          MetricMeasurement = "BACKUP_USAGE_GB"
+	MetricMeasurementCpuLimit               MetricMeasurement = "CPU_LIMIT"
+	MetricMeasurementCpuUsage               MetricMeasurement = "CPU_USAGE"
+	MetricMeasurementCpuUsage2              MetricMeasurement = "CPU_USAGE_2"
+	MetricMeasurementDiskUsageGb            MetricMeasurement = "DISK_USAGE_GB"
+	MetricMeasurementEphemeralDiskUsageGb   MetricMeasurement = "EPHEMERAL_DISK_USAGE_GB"
+	MetricMeasurementMeasurementUnspecified MetricMeasurement = "MEASUREMENT_UNSPECIFIED"
+	MetricMeasurementMemoryLimitGb          MetricMeasurement = "MEMORY_LIMIT_GB"
+	MetricMeasurementMemoryUsageGb          MetricMeasurement = "MEMORY_USAGE_GB"
+	MetricMeasurementNetworkRxGb            MetricMeasurement = "NETWORK_RX_GB"
+	MetricMeasurementNetworkTxGb            MetricMeasurement = "NETWORK_TX_GB"
+	MetricMeasurementUnrecognized           MetricMeasurement = "UNRECOGNIZED"
+)
+
+type ObservabilityDashboardItemType string
+
+const (
+	ObservabilityDashboardItemTypeProjectUsageItem   ObservabilityDashboardItemType = "PROJECT_USAGE_ITEM"
+	ObservabilityDashboardItemTypeServiceLogsItem    ObservabilityDashboardItemType = "SERVICE_LOGS_ITEM"
+	ObservabilityDashboardItemTypeServiceMetricsItem ObservabilityDashboardItemType = "SERVICE_METRICS_ITEM"
+	ObservabilityDashboardItemTypeVolumeMetricsItem  ObservabilityDashboardItemType = "VOLUME_METRICS_ITEM"
+)
 
 // Project includes the GraphQL fields of Project requested by the fragment Project.
 type Project struct {
@@ -434,6 +555,18 @@ func (v *ProjectUpdateInput) GetName() string { return v.Name }
 
 // GetPrDeploys returns ProjectUpdateInput.PrDeploys, and is useful for accessing the field via an interface.
 func (v *ProjectUpdateInput) GetPrDeploys() bool { return v.PrDeploys }
+
+type ProjectUsageProperty string
+
+const (
+	ProjectUsagePropertyBackupUsage    ProjectUsageProperty = "BACKUP_USAGE"
+	ProjectUsagePropertyCpuUsage       ProjectUsageProperty = "CPU_USAGE"
+	ProjectUsagePropertyCurrentUsage   ProjectUsageProperty = "CURRENT_USAGE"
+	ProjectUsagePropertyDiskUsage      ProjectUsageProperty = "DISK_USAGE"
+	ProjectUsagePropertyEstimatedUsage ProjectUsageProperty = "ESTIMATED_USAGE"
+	ProjectUsagePropertyMemoryUsage    ProjectUsageProperty = "MEMORY_USAGE"
+	ProjectUsagePropertyNetworkUsage   ProjectUsageProperty = "NETWORK_USAGE"
+)
 
 // ProjectWorkspace includes the requested fields of the GraphQL type Workspace.
 type ProjectWorkspace struct {
@@ -1068,6 +1201,18 @@ func (v *__getManagedVolumesInput) GetProjectId() string { return v.ProjectId }
 
 // GetAfter returns __getManagedVolumesInput.After, and is useful for accessing the field via an interface.
 func (v *__getManagedVolumesInput) GetAfter() *string { return v.After }
+
+// __getObservabilityDashboardsInput is used internally by genqlient
+type __getObservabilityDashboardsInput struct {
+	EnvironmentId string  `json:"environmentId"`
+	After         *string `json:"after"`
+}
+
+// GetEnvironmentId returns __getObservabilityDashboardsInput.EnvironmentId, and is useful for accessing the field via an interface.
+func (v *__getObservabilityDashboardsInput) GetEnvironmentId() string { return v.EnvironmentId }
+
+// GetAfter returns __getObservabilityDashboardsInput.After, and is useful for accessing the field via an interface.
+func (v *__getObservabilityDashboardsInput) GetAfter() *string { return v.After }
 
 // __getProjectInput is used internally by genqlient
 type __getProjectInput struct {
@@ -3144,6 +3289,121 @@ type getManagedVolumesResponse struct {
 
 // GetProject returns getManagedVolumesResponse.Project, and is useful for accessing the field via an interface.
 func (v *getManagedVolumesResponse) GetProject() getManagedVolumesProject { return v.Project }
+
+// getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection includes the requested fields of the GraphQL type QueryObservabilityDashboardsConnection.
+type getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection struct {
+	Edges    []getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge `json:"edges"`
+	PageInfo getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo                                          `json:"pageInfo"`
+}
+
+// GetEdges returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection.Edges, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection) GetEdges() []getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge {
+	return v.Edges
+}
+
+// GetPageInfo returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection.PageInfo, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection) GetPageInfo() getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo {
+	return v.PageInfo
+}
+
+// getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge includes the requested fields of the GraphQL type QueryObservabilityDashboardsConnectionEdge.
+type getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge struct {
+	Node getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard `json:"node"`
+}
+
+// GetNode returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge.Node, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdge) GetNode() getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard {
+	return v.Node
+}
+
+// getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard includes the requested fields of the GraphQL type ObservabilityDashboard.
+type getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard struct {
+	Dashboard `json:"-"`
+}
+
+// GetId returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard.Id, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) GetId() string {
+	return v.Dashboard.Id
+}
+
+// GetItems returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard.Items, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) GetItems() []DashboardItemsObservabilityDashboardItemInstance {
+	return v.Dashboard.Items
+}
+
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.Dashboard)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalgetObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard struct {
+	Id string `json:"id"`
+
+	Items []DashboardItemsObservabilityDashboardItemInstance `json:"items"`
+}
+
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) __premarshalJSON() (*__premarshalgetObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard, error) {
+	var retval __premarshalgetObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard
+
+	retval.Id = v.Dashboard.Id
+	retval.Items = v.Dashboard.Items
+	return &retval, nil
+}
+
+// getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo includes the requested fields of the GraphQL type PageInfo.
+type getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo struct {
+	EndCursor   string `json:"endCursor"`
+	HasNextPage bool   `json:"hasNextPage"`
+}
+
+// GetEndCursor returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo.EndCursor, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo) GetEndCursor() string {
+	return v.EndCursor
+}
+
+// GetHasNextPage returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo.HasNextPage, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionPageInfo) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// getObservabilityDashboardsResponse is returned by getObservabilityDashboards on success.
+type getObservabilityDashboardsResponse struct {
+	// Get all observability dashboards for an environment
+	ObservabilityDashboards getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection `json:"observabilityDashboards"`
+}
+
+// GetObservabilityDashboards returns getObservabilityDashboardsResponse.ObservabilityDashboards, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsResponse) GetObservabilityDashboards() getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnection {
+	return v.ObservabilityDashboards
+}
 
 // getProjectProject includes the requested fields of the GraphQL type Project.
 type getProjectProject struct {
@@ -5405,6 +5665,67 @@ fragment ManagedVolume on Volume {
 	var err error
 
 	var data getManagedVolumesResponse
+	resp := &graphql.Response{Data: &data}
+
+	err = client.MakeRequest(
+		ctx,
+		req,
+		resp,
+	)
+
+	return &data, err
+}
+
+func getObservabilityDashboards(
+	ctx context.Context,
+	client graphql.Client,
+	environmentId string,
+	after *string,
+) (*getObservabilityDashboardsResponse, error) {
+	req := &graphql.Request{
+		OpName: "getObservabilityDashboards",
+		Query: `
+query getObservabilityDashboards ($environmentId: String!, $after: String) {
+	observabilityDashboards(environmentId: $environmentId, first: 100, after: $after) {
+		edges {
+			node {
+				... Dashboard
+			}
+		}
+		pageInfo {
+			endCursor
+			hasNextPage
+		}
+	}
+}
+fragment Dashboard on ObservabilityDashboard {
+	id
+	items {
+		id
+		displayConfig
+		dashboardItem {
+			id
+			name
+			description
+			type
+			config {
+				logsFilter
+				measurements
+				projectUsageProperties
+				resourceIds
+			}
+		}
+	}
+}
+`,
+		Variables: &__getObservabilityDashboardsInput{
+			EnvironmentId: environmentId,
+			After:         after,
+		},
+	}
+	var err error
+
+	var data getObservabilityDashboardsResponse
 	resp := &graphql.Response{Data: &data}
 
 	err = client.MakeRequest(
