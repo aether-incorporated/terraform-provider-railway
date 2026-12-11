@@ -123,3 +123,14 @@ func TestDashboardCreateRecoversOnlyMatchingDashboard(t *testing.T) {
 		}
 	}
 }
+
+func TestDashboardJSONNumberReadback(t *testing.T) {
+	planned := `{"grid":[1.0,9.007199254740993e15]}`
+	if got := preserveDashboardJSON(planned, `{"grid":[1,9007199254740993]}`, false); got != planned {
+		t.Fatalf("equivalent numbers changed the configured layout: %s", got)
+	}
+	changed := `{"grid":[1,9007199254740992]}`
+	if got := preserveDashboardJSON(planned, changed, false); got != changed {
+		t.Fatalf("lost a layout change above float64 integer precision: %s", got)
+	}
+}

@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/google/go-cmp/cmp"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -145,10 +147,19 @@ func dashboardInputs(items map[string]managedWidget) ([]ObservabilityDashboardUp
 	return out, nil
 }
 
+var compareDashboardNumbers = cmp.Comparer(func(a, b json.Number) bool {
+	if a == b {
+		return true
+	}
+	left, okLeft := new(big.Rat).SetString(a.String())
+	right, okRight := new(big.Rat).SetString(b.String())
+	return okLeft && okRight && left.Cmp(right) == 0
+})
+
 func preserveDashboardJSON(planned, remote string, config bool) string {
 	old, err := dashboardObject(planned, config)
 	got, e := dashboardObject(remote, config)
-	if err == nil && e == nil && reflect.DeepEqual(old, got) {
+	if err == nil && e == nil && cmp.Equal(old, got, compareDashboardNumbers) {
 		return planned
 	}
 	if e == nil && config {

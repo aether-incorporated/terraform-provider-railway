@@ -140,6 +140,10 @@ func (r *SharedVariableResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
+	if err := r.checkEnvironmentProject(ctx, data); err != nil {
+		resp.Diagnostics.AddError("Unable to verify shared variable scope", err.Error())
+		return
+	}
 	found, sealed, err := lookupVariableSeal(ctx, *r.client, data.EnvironmentId.ValueString(), "", data.Name.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to read shared variable metadata", err.Error())
@@ -208,7 +212,7 @@ func (r *SharedVariableResource) Delete(ctx context.Context, req resource.Delete
 	}
 
 	if !data.ValueWriteOnlyVersion.IsNull() {
-		if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, data.EnvironmentId.ValueString(), railway.DeleteSharedVariablePatch(data.Name.ValueString()), "Delete Terraform sealed shared variable"); err != nil {
+		if err := r.applySealedPatch(ctx, data, railway.DeleteSharedVariablePatch(data.Name.ValueString()), "Delete Terraform sealed shared variable"); err != nil {
 			resp.Diagnostics.AddError("Unable to delete sealed shared variable", err.Error())
 		}
 		return
@@ -219,13 +223,17 @@ func (r *SharedVariableResource) Delete(ctx context.Context, req resource.Delete
 		ProjectId:     data.ProjectId.ValueString(),
 	}
 
-	_, err := deleteVariable(ctx, *r.client, input)
+	result, err := deleteVariable(ctx, *r.client, input)
 
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete shared variable, got error: %s", err))
 		return
 	}
 
+	if !result.VariableDelete {
+		resp.Diagnostics.AddError("Unable to delete shared variable", "Railway declined the deletion.")
+		return
+	}
 	tflog.Trace(ctx, "deleted a shared variable")
 }
 
@@ -296,20 +304,45 @@ func (r *SharedVariableResource) write(ctx context.Context, data *SharedVariable
 		return diags
 	}
 	patch := railway.SealedSharedVariablePatch(data.Name.ValueString(), secret.ValueString())
-	if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, data.EnvironmentId.ValueString(), patch, "Manage Terraform sealed shared variable"); err != nil {
-		diags.AddError("Unable to apply sealed shared variable", "Check the environment's staged changes and patch status in Railway.")
+	if err := r.applySealedPatch(ctx, data, patch, "Manage Terraform sealed shared variable"); err != nil {
+		diags.AddError("Unable to apply sealed shared variable", err.Error())
 	}
 	return diags
 }
 
 func (r *SharedVariableResource) writeReadable(ctx context.Context, data *SharedVariableResourceModel) error {
-	_, err := upsertVariable(ctx, *r.client, VariableUpsertInput{Name: data.Name.ValueString(), Value: data.Value.ValueString(), EnvironmentId: data.EnvironmentId.ValueString(), ProjectId: data.ProjectId.ValueString()})
+	result, err := upsertVariable(ctx, *r.client, VariableUpsertInput{Name: data.Name.ValueString(), Value: data.Value.ValueString(), EnvironmentId: data.EnvironmentId.ValueString(), ProjectId: data.ProjectId.ValueString()})
 	if err != nil {
 		return err
+	}
+	if !result.VariableUpsert {
+		return fmt.Errorf("Railway declined the shared variable update")
 	}
 	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
 	if err == nil && !exists {
 		return fmt.Errorf("Railway did not return the shared variable after writing it")
 	}
 	return err
+}
+
+func (r *SharedVariableResource) checkEnvironmentProject(ctx context.Context, data *SharedVariableResourceModel) error {
+	environment, err := getEnvironment(ctx, *r.client, data.EnvironmentId.ValueString())
+	if err != nil {
+		return err
+	}
+	if environment.Environment.ProjectId != data.ProjectId.ValueString() {
+		return fmt.Errorf("the environment does not belong to the configured project")
+	}
+	return nil
+}
+
+func (r *SharedVariableResource) applySealedPatch(ctx context.Context, data *SharedVariableResourceModel, patch railway.EnvironmentConfig, message string) error {
+	if err := r.checkEnvironmentProject(ctx, data); err != nil {
+		return err
+	}
+	if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, data.EnvironmentId.ValueString(), patch, message); err != nil {
+		// Railway patch errors can contain the submitted value.
+		return fmt.Errorf("check the environment's staged changes and patch status in Railway")
+	}
+	return nil
 }

@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Khan/genqlient/graphql"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"testing"
 
 	"github.com/aether-incorporated/terraform-provider-railway/internal/railway"
@@ -219,5 +221,21 @@ func (checkSharedSecretAbsent) CheckPlan(_ context.Context, req plancheck.CheckP
 	}
 	if bytes.Contains(raw, []byte("synthetic-rotated-value")) || bytes.Contains(raw, []byte("synthetic-first-value")) {
 		resp.Error = fmt.Errorf("saved plan contains a write-only input")
+	}
+}
+
+func TestSealedSharedVariableRejectsWrongProject(t *testing.T) {
+	var client graphql.Client = environmentPatchClient{makeRequest: func(_ context.Context, req *graphql.Request, resp *graphql.Response) error {
+		if req.OpName != "getEnvironment" {
+			t.Fatalf("unexpected operation %s for mismatched project", req.OpName)
+		}
+		return json.Unmarshal([]byte(`{"environment":{"projectId":"another-project"}}`), resp.Data)
+	}}
+	r := SharedVariableResource{client: &client}
+	data := SharedVariableResourceModel{ProjectId: types.StringValue("project"), EnvironmentId: types.StringValue("env")}
+	for _, patch := range []railway.EnvironmentConfig{railway.SealedSharedVariablePatch("KEY", "synthetic"), railway.DeleteSharedVariablePatch("KEY")} {
+		if err := r.applySealedPatch(context.Background(), &data, patch, "test"); err == nil {
+			t.Fatal("expected project mismatch error")
+		}
 	}
 }
