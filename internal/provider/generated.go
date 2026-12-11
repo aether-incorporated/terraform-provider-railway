@@ -534,6 +534,7 @@ type ServiceDomain struct {
 	Id            string `json:"id"`
 	Domain        string `json:"domain"`
 	Suffix        string `json:"suffix"`
+	TargetPort    int    `json:"targetPort"`
 	EnvironmentId string `json:"environmentId"`
 	ServiceId     string `json:"serviceId"`
 }
@@ -546,6 +547,9 @@ func (v *ServiceDomain) GetDomain() string { return v.Domain }
 
 // GetSuffix returns ServiceDomain.Suffix, and is useful for accessing the field via an interface.
 func (v *ServiceDomain) GetSuffix() string { return v.Suffix }
+
+// GetTargetPort returns ServiceDomain.TargetPort, and is useful for accessing the field via an interface.
+func (v *ServiceDomain) GetTargetPort() int { return v.TargetPort }
 
 // GetEnvironmentId returns ServiceDomain.EnvironmentId, and is useful for accessing the field via an interface.
 func (v *ServiceDomain) GetEnvironmentId() string { return v.EnvironmentId }
@@ -573,7 +577,7 @@ type ServiceDomainUpdateInput struct {
 	EnvironmentId   string `json:"environmentId"`
 	ServiceDomainId string `json:"serviceDomainId"`
 	ServiceId       string `json:"serviceId"`
-	TargetPort      int    `json:"targetPort"`
+	TargetPort      *int   `json:"targetPort"`
 }
 
 // GetDomain returns ServiceDomainUpdateInput.Domain, and is useful for accessing the field via an interface.
@@ -589,7 +593,7 @@ func (v *ServiceDomainUpdateInput) GetServiceDomainId() string { return v.Servic
 func (v *ServiceDomainUpdateInput) GetServiceId() string { return v.ServiceId }
 
 // GetTargetPort returns ServiceDomainUpdateInput.TargetPort, and is useful for accessing the field via an interface.
-func (v *ServiceDomainUpdateInput) GetTargetPort() int { return v.TargetPort }
+func (v *ServiceDomainUpdateInput) GetTargetPort() *int { return v.TargetPort }
 
 type ServiceSourceInput struct {
 	Image *string `json:"image,omitempty"`
@@ -1799,6 +1803,11 @@ func (v *createServiceDomainServiceDomainCreateServiceDomain) GetSuffix() string
 	return v.ServiceDomain.Suffix
 }
 
+// GetTargetPort returns createServiceDomainServiceDomainCreateServiceDomain.TargetPort, and is useful for accessing the field via an interface.
+func (v *createServiceDomainServiceDomainCreateServiceDomain) GetTargetPort() int {
+	return v.ServiceDomain.TargetPort
+}
+
 // GetEnvironmentId returns createServiceDomainServiceDomainCreateServiceDomain.EnvironmentId, and is useful for accessing the field via an interface.
 func (v *createServiceDomainServiceDomainCreateServiceDomain) GetEnvironmentId() string {
 	return v.ServiceDomain.EnvironmentId
@@ -1841,6 +1850,8 @@ type __premarshalcreateServiceDomainServiceDomainCreateServiceDomain struct {
 
 	Suffix string `json:"suffix"`
 
+	TargetPort int `json:"targetPort"`
+
 	EnvironmentId string `json:"environmentId"`
 
 	ServiceId string `json:"serviceId"`
@@ -1860,6 +1871,7 @@ func (v *createServiceDomainServiceDomainCreateServiceDomain) __premarshalJSON()
 	retval.Id = v.ServiceDomain.Id
 	retval.Domain = v.ServiceDomain.Domain
 	retval.Suffix = v.ServiceDomain.Suffix
+	retval.TargetPort = v.ServiceDomain.TargetPort
 	retval.EnvironmentId = v.ServiceDomain.EnvironmentId
 	retval.ServiceId = v.ServiceDomain.ServiceId
 	return &retval, nil
@@ -3719,6 +3731,11 @@ func (v *listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain) GetSuff
 	return v.ServiceDomain.Suffix
 }
 
+// GetTargetPort returns listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain.TargetPort, and is useful for accessing the field via an interface.
+func (v *listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain) GetTargetPort() int {
+	return v.ServiceDomain.TargetPort
+}
+
 // GetEnvironmentId returns listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain.EnvironmentId, and is useful for accessing the field via an interface.
 func (v *listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain) GetEnvironmentId() string {
 	return v.ServiceDomain.EnvironmentId
@@ -3761,6 +3778,8 @@ type __premarshallistServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain 
 
 	Suffix string `json:"suffix"`
 
+	TargetPort int `json:"targetPort"`
+
 	EnvironmentId string `json:"environmentId"`
 
 	ServiceId string `json:"serviceId"`
@@ -3780,6 +3799,7 @@ func (v *listServiceDomainsDomainsAllDomainsServiceDomainsServiceDomain) __prema
 	retval.Id = v.ServiceDomain.Id
 	retval.Domain = v.ServiceDomain.Domain
 	retval.Suffix = v.ServiceDomain.Suffix
+	retval.TargetPort = v.ServiceDomain.TargetPort
 	retval.EnvironmentId = v.ServiceDomain.EnvironmentId
 	retval.ServiceId = v.ServiceDomain.ServiceId
 	return &retval, nil
@@ -4518,6 +4538,7 @@ fragment ServiceDomain on ServiceDomain {
 	id
 	domain
 	suffix
+	targetPort
 	environmentId
 	serviceId
 }
@@ -5788,6 +5809,7 @@ fragment ServiceDomain on ServiceDomain {
 	id
 	domain
 	suffix
+	targetPort
 	environmentId
 	serviceId
 }

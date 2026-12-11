@@ -21,10 +21,11 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
-				Config: testAccServiceDomainResourceConfigDefault(subdomain),
+				Config: testAccServiceDomainResourceConfigDefault(subdomain, "target_port = 8080"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", subdomain),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "target_port", "8080"),
 					resource.TestCheckResourceAttrPair("railway_service_domain.test", "environment_id", "railway_environment.fixture", "id"),
 					resource.TestCheckResourceAttrPair("railway_service_domain.test", "service_id", "railway_service.fixture", "id"),
 					resource.TestCheckResourceAttrPair("railway_service_domain.test", "project_id", "railway_environment.fixture", "project_id"),
@@ -39,10 +40,11 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:" + subdomain + ".up.railway.app"),
 				ImportStateVerify: true,
 			},
-			// Update with default values
+			// Clear the explicit port.
 			{
-				Config: testAccServiceDomainResourceConfigDefault(subdomain),
+				Config: testAccServiceDomainResourceConfigDefault(subdomain, ""),
 				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("railway_service_domain.test", "target_port"),
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", subdomain),
 					resource.TestCheckResourceAttrPair("railway_service_domain.test", "environment_id", "railway_environment.fixture", "id"),
@@ -54,7 +56,7 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 			},
 			// Update with default values
 			{
-				Config: testAccServiceDomainResourceConfigDefault(secondSubdomain),
+				Config: testAccServiceDomainResourceConfigDefault(secondSubdomain, "target_port = 9090"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", secondSubdomain),
@@ -114,14 +116,15 @@ func testAccDeleteServiceDomain(state *terraform.State) error {
 	return err
 }
 
-func testAccServiceDomainResourceConfigDefault(name string) string {
+func testAccServiceDomainResourceConfigDefault(name, portConfig string) string {
 	return testAccFixtureServiceConfig() + fmt.Sprintf(`
 resource "railway_service_domain" "test" {
   subdomain = "%s"
+  %s
   environment_id = railway_environment.fixture.id
   service_id = railway_service.fixture.id
 }
-`, name)
+`, name, portConfig)
 }
 
 func testAccServiceDomainResourceExternalDeletionConfig(projectName string, subdomain string) string {

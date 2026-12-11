@@ -8,6 +8,9 @@
 
 ### Features
 
+- Configure ordered pre-deploy commands and restart policies on `railway_service_instance`. On upgrade, declare any existing commands and nondefault restart settings you want to retain. Omission clears commands and selects `ON_FAILURE` with 10 retries.
+- Route a `railway_service_domain` to a specific port with `target_port`. Removing the port restores automatic detection.
+
 - `railway_service_instance` gains `static_egress_enabled` and the computed `static_egress_ips`, so a service's static outbound addresses can be switched on and fed straight into a firewall allowlist such as an AWS security group. The default is `false`, so applying a configuration that omits it releases static egress that was enabled in the dashboard.
 
 ### Fixes
