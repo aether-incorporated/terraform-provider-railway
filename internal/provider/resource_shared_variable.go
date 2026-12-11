@@ -137,10 +137,15 @@ func (r *SharedVariableResource) Create(ctx context.Context, req resource.Create
 
 	tflog.Trace(ctx, "created a shared variable")
 
-	err = getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
+	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
 
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read shared variable after creating it, got error: %s", err))
+		return
+	}
+
+	if !exists {
+		resp.Diagnostics.AddError("Client Error", "Railway did not return the shared variable after creating it")
 		return
 	}
 
@@ -156,10 +161,15 @@ func (r *SharedVariableResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
+	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
 
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read shared variable, got error: %s", err))
+		return
+	}
+
+	if !exists {
+		resp.State.RemoveResource(ctx)
 		return
 	}
 
@@ -191,10 +201,15 @@ func (r *SharedVariableResource) Update(ctx context.Context, req resource.Update
 
 	tflog.Trace(ctx, "updated a shared variable")
 
-	err = getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
+	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
 
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read shared variable after updating it, got error: %s", err))
+		return
+	}
+
+	if !exists {
+		resp.Diagnostics.AddError("Client Error", "Railway did not return the shared variable after updating it")
 		return
 	}
 
@@ -250,11 +265,11 @@ func (r *SharedVariableResource) ImportState(ctx context.Context, req resource.I
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("project_id"), parts[0])...)
 }
 
-func getSharedVariable(ctx context.Context, client graphql.Client, projectId string, environmentId string, name string, data *SharedVariableResourceModel) error {
+func getSharedVariable(ctx context.Context, client graphql.Client, projectId string, environmentId string, name string, data *SharedVariableResourceModel) (bool, error) {
 	response, err := getSharedVariables(ctx, client, projectId, environmentId)
 
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	if value, ok := response.Variables[name]; ok {
@@ -264,7 +279,8 @@ func getSharedVariable(ctx context.Context, client graphql.Client, projectId str
 		data.Value = types.StringValue(fmt.Sprintf("%v", value))
 		data.ProjectId = types.StringValue(projectId)
 		data.EnvironmentId = types.StringValue(environmentId)
+		return true, nil
 	}
 
-	return nil
+	return false, nil
 }

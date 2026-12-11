@@ -1,9 +1,10 @@
 package railway
 
 type EnvironmentConfig struct {
-	Buckets  map[string]BucketConfig  `json:"buckets,omitempty"`
-	Services map[string]ServiceConfig `json:"services,omitempty"`
-	Volumes  map[string]VolumeConfig  `json:"volumes,omitempty"`
+	SharedVariables map[string]*VariableConfig `json:"sharedVariables,omitempty"`
+	Buckets         map[string]BucketConfig    `json:"buckets,omitempty"`
+	Services        map[string]ServiceConfig   `json:"services,omitempty"`
+	Volumes         map[string]VolumeConfig    `json:"volumes,omitempty"`
 }
 
 type BucketConfig struct {
@@ -74,6 +75,14 @@ func SealedVariablePatch(serviceID string, name string, value string) Environmen
 		Value:    value,
 		IsSealed: true,
 	})
+}
+
+func SealedSharedVariablePatch(name, value string) EnvironmentConfig {
+	return EnvironmentConfig{SharedVariables: map[string]*VariableConfig{name: {Value: value, IsSealed: true}}}
+}
+
+func DeleteSharedVariablePatch(name string) EnvironmentConfig {
+	return EnvironmentConfig{SharedVariables: map[string]*VariableConfig{name: nil}}
 }
 
 func DeleteVariablePatch(serviceID string, name string) EnvironmentConfig {

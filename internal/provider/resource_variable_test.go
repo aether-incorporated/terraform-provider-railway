@@ -29,6 +29,7 @@ func TestAccVariableResource(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("railway_variable.readable", "value", "1234567890"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value"),
+					resource.TestCheckResourceAttrPair("railway_variable.consumer", "value", "railway_variable.sealed", "reference"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "reference", "${{ terraform-provider-variable-test.TERRAFORM_SEALED_TEST }}"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value_wo"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "value_wo_version", "1"),
@@ -57,6 +58,7 @@ func TestAccVariableResource(t *testing.T) {
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("railway_variable.readable", "value", "${{redis.REDIS_URL}}"),
+					resource.TestCheckResourceAttrPair("railway_variable.consumer", "value", "railway_variable.sealed", "reference"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "reference", "${{ terraform-provider-variable-test.TERRAFORM_SEALED_TEST }}"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value_wo"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "value_wo_version", "2"),
@@ -144,6 +146,17 @@ resource "railway_variable" "sealed" {
   value_wo_version = %d
   environment_id   = railway_project.test_variable.default_environment.id
   service_id       = railway_service.test_variable.id
+}
+
+resource "railway_service" "consumer" {
+  name       = "variable-consumer"
+  project_id = railway_project.test_variable.id
+}
+resource "railway_variable" "consumer" {
+  service_id     = railway_service.consumer.id
+  environment_id = railway_variable.sealed.environment_id
+  name           = "API_KEY"
+  value          = railway_variable.sealed.reference
 }
 
 %s

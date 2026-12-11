@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"testing"
+
+	"github.com/Khan/genqlient/graphql"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
-	"testing"
-
-	"github.com/Khan/genqlient/graphql"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestReadObservabilityDashboards(t *testing.T) {
@@ -79,4 +80,18 @@ func TestObservabilityDashboardsTerraformState(t *testing.T) {
 			t.Fatalf("boards %v, diagnostics %v", boards, diags)
 		}
 	}
+}
+
+func TestAccObservabilityDashboards(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { testAccPreCheck(t) }, ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: testAccFixtureConfig() + `
+data "railway_observability_dashboards" "fixture" {
+  environment_id = railway_environment.fixture.id
+}
+`,
+			Check: resource.TestCheckResourceAttrPair("data.railway_observability_dashboards.fixture", "id", "railway_environment.fixture", "id"),
+		}},
+	})
 }
