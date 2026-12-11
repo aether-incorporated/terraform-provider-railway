@@ -3,9 +3,12 @@ package provider
 import (
 	"context"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/aether-incorporated/terraform-provider-railway/internal/railway"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -29,12 +32,14 @@ type SharedVariableResource struct {
 }
 
 type SharedVariableResourceModel struct {
-	Reference     types.String `tfsdk:"reference"`
-	Id            types.String `tfsdk:"id"`
-	Name          types.String `tfsdk:"name"`
-	Value         types.String `tfsdk:"value"`
-	EnvironmentId types.String `tfsdk:"environment_id"`
-	ProjectId     types.String `tfsdk:"project_id"`
+	ValueWriteOnly        types.String `tfsdk:"value_wo"`
+	ValueWriteOnlyVersion types.Int64  `tfsdk:"value_wo_version"`
+	Reference             types.String `tfsdk:"reference"`
+	Id                    types.String `tfsdk:"id"`
+	Name                  types.String `tfsdk:"name"`
+	Value                 types.String `tfsdk:"value"`
+	EnvironmentId         types.String `tfsdk:"environment_id"`
+	ProjectId             types.String `tfsdk:"project_id"`
 }
 
 func (r *SharedVariableResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -43,7 +48,7 @@ func (r *SharedVariableResource) Metadata(ctx context.Context, req resource.Meta
 
 func (r *SharedVariableResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Railway shared variable.",
+		MarkdownDescription: "A variable shared within one Railway environment. Configure `value` for a readable variable, or `value_wo` and `value_wo_version` for a sealed variable. Changes can redeploy services that reference it.",
 		Attributes: map[string]schema.Attribute{
 			"reference": schema.StringAttribute{
 				Computed:            true,
@@ -63,11 +68,9 @@ func (r *SharedVariableResource) Schema(ctx context.Context, req resource.Schema
 					stringvalidator.UTF8LengthAtLeast(1),
 				},
 			},
-			"value": schema.StringAttribute{
-				MarkdownDescription: "Value of the variable.",
-				Required:            true,
-				Sensitive:           true,
-			},
+			"value":            variableValueAttribute(),
+			"value_wo":         variableWriteOnlyAttribute(),
+			"value_wo_version": variableVersionAttribute(),
 			"environment_id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the environment the variable belongs to.",
 				Required:            true,
@@ -121,34 +124,10 @@ func (r *SharedVariableResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	input := VariableUpsertInput{
-		Name:          data.Name.ValueString(),
-		Value:         data.Value.ValueString(),
-		EnvironmentId: data.EnvironmentId.ValueString(),
-		ProjectId:     data.ProjectId.ValueString(),
-	}
-
-	_, err := upsertVariable(ctx, *r.client, input)
-
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create shared variable, got error: %s", err))
+	resp.Diagnostics.Append(r.write(ctx, data, req.Config, types.Int64Null())...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	tflog.Trace(ctx, "created a shared variable")
-
-	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
-
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read shared variable after creating it, got error: %s", err))
-		return
-	}
-
-	if !exists {
-		resp.Diagnostics.AddError("Client Error", "Railway did not return the shared variable after creating it")
-		return
-	}
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -161,6 +140,28 @@ func (r *SharedVariableResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
+	found, sealed, err := lookupVariableSeal(ctx, *r.client, data.EnvironmentId.ValueString(), "", data.Name.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Unable to read shared variable metadata", err.Error())
+		return
+	}
+	if sealed {
+		if data.ValueWriteOnlyVersion.IsNull() {
+			data.ValueWriteOnlyVersion = types.Int64Value(1)
+		}
+		data.Value = types.StringNull()
+		data.setIdentity()
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+		return
+	}
+	if !data.ValueWriteOnlyVersion.IsNull() && !found {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	if !data.ValueWriteOnlyVersion.IsNull() {
+		resp.Diagnostics.AddError("Shared variable is readable in Railway", "The previously sealed key was replaced outside Terraform. Reimport it to adopt its current state.")
+		return
+	}
 	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
 
 	if err != nil {
@@ -185,34 +186,15 @@ func (r *SharedVariableResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	input := VariableUpsertInput{
-		Name:          data.Name.ValueString(),
-		Value:         data.Value.ValueString(),
-		EnvironmentId: data.EnvironmentId.ValueString(),
-		ProjectId:     data.ProjectId.ValueString(),
-	}
-
-	_, err := upsertVariable(ctx, *r.client, input)
-
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update shared variable, got error: %s", err))
+	var previousVersion types.Int64
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("value_wo_version"), &previousVersion)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	tflog.Trace(ctx, "updated a shared variable")
-
-	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
-
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read shared variable after updating it, got error: %s", err))
+	resp.Diagnostics.Append(r.write(ctx, data, req.Config, previousVersion)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	if !exists {
-		resp.Diagnostics.AddError("Client Error", "Railway did not return the shared variable after updating it")
-		return
-	}
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -225,6 +207,12 @@ func (r *SharedVariableResource) Delete(ctx context.Context, req resource.Delete
 		return
 	}
 
+	if !data.ValueWriteOnlyVersion.IsNull() {
+		if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, data.EnvironmentId.ValueString(), railway.DeleteSharedVariablePatch(data.Name.ValueString()), "Delete Terraform sealed shared variable"); err != nil {
+			resp.Diagnostics.AddError("Unable to delete sealed shared variable", err.Error())
+		}
+		return
+	}
 	input := VariableDeleteInput{
 		Name:          data.Name.ValueString(),
 		EnvironmentId: data.EnvironmentId.ValueString(),
@@ -283,4 +271,45 @@ func getSharedVariable(ctx context.Context, client graphql.Client, projectId str
 	}
 
 	return false, nil
+}
+
+func (m *SharedVariableResourceModel) setIdentity() {
+	m.Id = types.StringValue(variableID(m.ProjectId.ValueString(), m.EnvironmentId.ValueString(), m.Name.ValueString()))
+	m.Reference = variableReference("shared", m.Name.ValueString())
+}
+
+func (r *SharedVariableResource) write(ctx context.Context, data *SharedVariableResourceModel, config tfsdk.Config, previousVersion types.Int64) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if data.ValueWriteOnlyVersion.IsNull() {
+		if err := r.writeReadable(ctx, data); err != nil {
+			diags.AddError("Unable to write shared variable", err.Error())
+		}
+		return diags
+	}
+	data.setIdentity()
+	if data.ValueWriteOnlyVersion.Equal(previousVersion) {
+		return diags
+	}
+	var secret types.String
+	diags.Append(config.GetAttribute(ctx, path.Root("value_wo"), &secret)...)
+	if diags.HasError() {
+		return diags
+	}
+	patch := railway.SealedSharedVariablePatch(data.Name.ValueString(), secret.ValueString())
+	if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, data.EnvironmentId.ValueString(), patch, "Manage Terraform sealed shared variable"); err != nil {
+		diags.AddError("Unable to apply sealed shared variable", "Check the environment's staged changes and patch status in Railway.")
+	}
+	return diags
+}
+
+func (r *SharedVariableResource) writeReadable(ctx context.Context, data *SharedVariableResourceModel) error {
+	_, err := upsertVariable(ctx, *r.client, VariableUpsertInput{Name: data.Name.ValueString(), Value: data.Value.ValueString(), EnvironmentId: data.EnvironmentId.ValueString(), ProjectId: data.ProjectId.ValueString()})
+	if err != nil {
+		return err
+	}
+	exists, err := getSharedVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString(), data)
+	if err == nil && !exists {
+		return fmt.Errorf("Railway did not return the shared variable after writing it")
+	}
+	return err
 }

@@ -68,37 +68,9 @@ func (r *VariableResource) Schema(ctx context.Context, req resource.SchemaReques
 					stringvalidator.UTF8LengthAtLeast(1),
 				},
 			},
-			"value": schema.StringAttribute{
-				MarkdownDescription: "Readable value stored in Terraform state.",
-				Optional:            true,
-				Sensitive:           true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplaceIf(
-						replaceWhenUnsealing,
-						"Changing a sealed variable to a readable variable requires replacement.",
-						"Changing a sealed variable to a readable variable requires replacement.",
-					),
-				},
-				Validators: []validator.String{
-					stringvalidator.ExactlyOneOf(path.MatchRoot("value_wo")),
-				},
-			},
-			"value_wo": schema.StringAttribute{
-				MarkdownDescription: "Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.",
-				Optional:            true,
-				WriteOnly:           true,
-				Validators: []validator.String{
-					stringvalidator.AlsoRequires(path.MatchRoot("value_wo_version")),
-				},
-			},
-			"value_wo_version": schema.Int64Attribute{
-				MarkdownDescription: "Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.",
-				Optional:            true,
-				Validators: []validator.Int64{
-					int64validator.AtLeast(1),
-					int64validator.AlsoRequires(path.MatchRoot("value_wo")),
-				},
-			},
+			"value":            variableValueAttribute(),
+			"value_wo":         variableWriteOnlyAttribute(),
+			"value_wo_version": variableVersionAttribute(),
 			"environment_id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the environment the variable belongs to.",
 				Required:            true,
@@ -423,11 +395,16 @@ func (r *VariableResource) deleteSealedVariable(ctx context.Context, data *Varia
 }
 
 func sealedVariableExists(ctx context.Context, client graphql.Client, environmentId string, serviceId string, name string) (bool, error) {
+	_, sealed, err := lookupVariableSeal(ctx, client, environmentId, serviceId, name)
+	return sealed, err
+}
+
+func lookupVariableSeal(ctx context.Context, client graphql.Client, environmentId, serviceId, name string) (found, sealed bool, err error) {
 	var after *string
 	for {
 		response, err := getEnvironmentVariables(ctx, client, environmentId, after)
 		if err != nil {
-			return false, err
+			return false, false, err
 		}
 
 		variables := response.Environment.Variables
@@ -435,12 +412,12 @@ func sealedVariableExists(ctx context.Context, client graphql.Client, environmen
 			variable := edge.Node
 			if variable.ServiceId == serviceId &&
 				variable.Name == name {
-				return variable.IsSealed, nil
+				return true, variable.IsSealed, nil
 			}
 		}
 
 		if !variables.PageInfo.HasNextPage {
-			return false, nil
+			return false, false, nil
 		}
 		after = &variables.PageInfo.EndCursor
 	}
@@ -459,5 +436,46 @@ func replaceWhenUnsealing(_ context.Context, req planmodifier.StringRequest, res
 }
 
 func variableReference(namespace, name string) types.String {
-	return types.StringValue(fmt.Sprintf("${{ %s.%s }}", namespace, name))
+	return types.StringValue(fmt.Sprintf("${{%s.%s}}", namespace, name))
+}
+
+func variableValueAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: "Readable value stored in Terraform state.",
+		Optional:            true,
+		Sensitive:           true,
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.RequiresReplaceIf(
+				replaceWhenUnsealing,
+				"Changing a sealed variable to a readable variable requires replacement.",
+				"Changing a sealed variable to a readable variable requires replacement.",
+			),
+		},
+		Validators: []validator.String{
+			stringvalidator.ExactlyOneOf(path.MatchRoot("value_wo")),
+		},
+	}
+}
+
+func variableWriteOnlyAttribute() schema.StringAttribute {
+	return schema.StringAttribute{
+		MarkdownDescription: "Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.",
+		Optional:            true,
+		WriteOnly:           true,
+		Sensitive:           true,
+		Validators: []validator.String{
+			stringvalidator.AlsoRequires(path.MatchRoot("value_wo_version")),
+		},
+	}
+}
+
+func variableVersionAttribute() schema.Int64Attribute {
+	return schema.Int64Attribute{
+		MarkdownDescription: "Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.",
+		Optional:            true,
+		Validators: []validator.Int64{
+			int64validator.AtLeast(1),
+			int64validator.AlsoRequires(path.MatchRoot("value_wo")),
+		},
+	}
 }

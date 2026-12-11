@@ -10,6 +10,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func TestSealedVariableRefreshesReferenceFromMetadata(t *testing.T) {
@@ -44,9 +46,51 @@ func TestSealedVariableRefreshesReferenceFromMetadata(t *testing.T) {
 		if diags := resp.State.Get(ctx, &got); diags.HasError() {
 			t.Fatal(diags)
 		}
-		if got.Reference.ValueString() != "${{ "+name+".DB_KEY }}" || !got.Value.IsNull() || !got.ValueWriteOnly.IsNull() {
+		if got.Reference.ValueString() != "${{"+name+".DB_KEY}}" || !got.Value.IsNull() || !got.ValueWriteOnly.IsNull() {
 			t.Fatal("incorrect reference or secret state")
 		}
 		state = resp.State
 	}
+}
+
+func TestAccVariableReferenceRenames(t *testing.T) {
+	config := func(name string) string {
+		return testAccFixtureConfig() + fmt.Sprintf(`
+resource "railway_service" "source" {
+  project_id = railway_environment.fixture.project_id
+  name = "%s"
+}
+resource "railway_service" "consumer" {
+  project_id = railway_environment.fixture.project_id
+  name = "worker"
+}
+resource "railway_variable" "source" {
+  service_id = railway_service.source.id
+  environment_id = railway_environment.fixture.id
+  name = "SIGNING_KEY"
+  value = "synthetic"
+}
+resource "railway_variable" "consumer" {
+  service_id = railway_service.consumer.id
+  environment_id = railway_variable.source.environment_id
+  name = "KEY_REFERENCE"
+  value = railway_variable.source.reference
+}
+`, name)
+	}
+	check := func(name string) tfresource.TestCheckFunc {
+		return tfresource.TestCheckResourceAttr("railway_variable.consumer", "value", "${{"+name+".SIGNING_KEY}}")
+	}
+	tfresource.Test(t, tfresource.TestCase{
+		PreCheck: func() { testAccPreCheck(t) }, ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []tfresource.TestStep{
+			{Config: config("source"), Check: tfresource.ComposeAggregateTestCheckFunc(check("source"), func(state *terraform.State) error {
+				_, err := updateService(context.Background(), testAccClient(), state.RootModule().Resources["railway_service.source"].Primary.ID, ServiceUpdateInput{Name: "renamed-externally"})
+				return err
+			}), ExpectNonEmptyPlan: true},
+			{Config: config("renamed-externally"), Check: check("renamed-externally")},
+			{Config: config("renamed-in-terraform")},
+			{Config: config("renamed-in-terraform"), Check: check("renamed-in-terraform")},
+		},
+	})
 }

@@ -50,7 +50,7 @@ resource "railway_variable" "consumer" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `value` (String, Sensitive) Readable value stored in Terraform state.
-- `value_wo` (String, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.
+- `value_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only value used to create a sealed variable. The value is never stored in Terraform state and cannot be retrieved from Railway.
 - `value_wo_version` (Number) Version used to trigger updates to `value_wo`. Change this value whenever the write-only value changes. Imported sealed variables start at version 1, so use a greater version to rotate their value after import.
 
 ### Read-Only
