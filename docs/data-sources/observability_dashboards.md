@@ -3,12 +3,12 @@
 page_title: "railway_observability_dashboards Data Source - terraform-provider-railway"
 subcategory: ""
 description: |-
-  Read the observability dashboards and widget layouts returned by Railway’s environment dashboard API. The widget configuration includes log filters, measurements, usage properties and resource IDs. RailQL panel queries are outside this API projection.
+  Read the observability dashboards and widget layouts returned by Railway's environment dashboard API, including RailQL panel queries and visualizations.
 ---
 
 # railway_observability_dashboards (Data Source)
 
-Read the observability dashboards and widget layouts returned by Railway’s environment dashboard API. The widget configuration includes log filters, measurements, usage properties and resource IDs. RailQL panel queries are outside this API projection.
+Read the observability dashboards and widget layouts returned by Railway's environment dashboard API, including RailQL panel queries and visualizations.
 
 ## Example Usage
 
@@ -37,13 +37,14 @@ Read-Only:
 
 - `id` (String) Railway dashboard ID.
 - `items` (Attributes List) Widgets in the order returned by Railway. (see [below for nested schema](#nestedatt--dashboards--items))
+- `revision` (String) Dashboard revision reported by Railway.
 
 <a id="nestedatt--dashboards--items"></a>
 ### Nested Schema for `dashboards.items`
 
 Read-Only:
 
-- `config_json` (String) Selected widget configuration fields as JSON.
+- `config_json` (String) Widget configuration as JSON, including query and visualization for RailQL panels.
 - `dashboard_item_id` (String) Underlying widget ID.
 - `description` (String)
 - `display_config_json` (String) Railway display configuration as normalized JSON.

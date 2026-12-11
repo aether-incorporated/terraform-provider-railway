@@ -16,8 +16,9 @@ import (
 type observabilityDashboardsDataSource struct{ client graphql.Client }
 
 type dashboardState struct {
-	ID    string               `tfsdk:"id"`
-	Items []dashboardItemState `tfsdk:"items"`
+	Revision string               `tfsdk:"revision"`
+	ID       string               `tfsdk:"id"`
+	Items    []dashboardItemState `tfsdk:"items"`
 }
 type dashboardItemState struct {
 	ID              string  `tfsdk:"id"`
@@ -37,19 +38,20 @@ func (*observabilityDashboardsDataSource) Metadata(_ context.Context, req dataso
 }
 func (*observabilityDashboardsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Read the observability dashboards and widget layouts returned by Railway’s environment dashboard API. The widget configuration includes log filters, measurements, usage properties and resource IDs. RailQL panel queries are outside this API projection.",
+		MarkdownDescription: "Read the observability dashboards and widget layouts returned by Railway's environment dashboard API, including RailQL panel queries and visualizations.",
 		Attributes: map[string]schema.Attribute{
 			"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "Environment ID."},
 			"environment_id": schema.StringAttribute{Required: true, MarkdownDescription: "Environment to query."},
 			"dashboards": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Dashboards sorted by Railway ID.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
-				"id": schema.StringAttribute{Computed: true, MarkdownDescription: "Railway dashboard ID."},
+				"id":       schema.StringAttribute{Computed: true, MarkdownDescription: "Railway dashboard ID."},
+				"revision": schema.StringAttribute{Computed: true, MarkdownDescription: "Dashboard revision reported by Railway."},
 				"items": schema.ListNestedAttribute{Computed: true, MarkdownDescription: "Widgets in the order returned by Railway.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 					"id":                  schema.StringAttribute{Computed: true, MarkdownDescription: "Dashboard item instance ID."},
 					"dashboard_item_id":   schema.StringAttribute{Computed: true, MarkdownDescription: "Underlying widget ID."},
 					"name":                schema.StringAttribute{Computed: true},
 					"description":         schema.StringAttribute{Computed: true},
 					"type":                schema.StringAttribute{Computed: true},
-					"config_json":         schema.StringAttribute{Computed: true, MarkdownDescription: "Selected widget configuration fields as JSON."},
+					"config_json":         schema.StringAttribute{Computed: true, MarkdownDescription: "Widget configuration as JSON, including query and visualization for RailQL panels."},
 					"display_config_json": schema.StringAttribute{Computed: true, MarkdownDescription: "Railway display configuration as normalized JSON."},
 				}}},
 			}}},
@@ -95,7 +97,7 @@ func readObservabilityDashboards(ctx context.Context, client graphql.Client, env
 		}
 		page := response.ObservabilityDashboards
 		for _, edge := range page.Edges {
-			board := dashboardState{ID: edge.Node.Id, Items: make([]dashboardItemState, 0, len(edge.Node.Items))}
+			board := dashboardState{ID: edge.Node.Id, Revision: edge.Node.Revision, Items: make([]dashboardItemState, 0, len(edge.Node.Items))}
 			for _, instance := range edge.Node.Items {
 				var layout any
 				decoder := json.NewDecoder(bytes.NewReader(instance.DisplayConfig))

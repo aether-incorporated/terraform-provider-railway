@@ -1,5 +1,6 @@
 fragment Dashboard on ObservabilityDashboard {
   id
+  revision
   items {
     id
     displayConfig
@@ -12,6 +13,12 @@ fragment Dashboard on ObservabilityDashboard {
       config {
         # @genqlient(pointer: true)
         logsFilter
+        # @genqlient(pointer: true)
+        httpMetric
+        # @genqlient(pointer: true)
+        query
+        # @genqlient(pointer: true)
+        visualization
         measurements
         projectUsageProperties
         resourceIds

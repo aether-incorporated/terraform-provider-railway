@@ -16,7 +16,7 @@ import (
 
 func TestReadObservabilityDashboards(t *testing.T) {
 	upstream := errors.New("page unavailable")
-	first := `{"observabilityDashboards":{"edges":[{"node":{"id":"z","items":[{"id":"instance","displayConfig":{"z":2, "a":1},"dashboardItem":{"id":"widget","name":"CPU","type":"SERVICE_METRICS_ITEM","config":{"measurements":["CPU_USAGE"]}}}]}}],"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}`
+	first := `{"observabilityDashboards":{"edges":[{"node":{"id":"z","revision":"rev1","items":[{"id":"instance","displayConfig":{"z":2, "a":1},"dashboardItem":{"id":"widget","name":"CPU","type":"RAILQL_ITEM","config":{"query":"metric railway.cpu.usage","visualization":"line"}}}]}}],"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}`
 	second := `{"observabilityDashboards":{"edges":[{"node":{"id":"a","items":[]}}],"pageInfo":{"hasNextPage":false}}}`
 	for _, fail := range []bool{false, true} {
 		calls := 0
@@ -48,6 +48,10 @@ func TestReadObservabilityDashboards(t *testing.T) {
 			t.Fatalf("dashboards %v, error %v", got, err)
 		}
 		item := got[1].Items[0]
+		var config map[string]any
+		if err := json.Unmarshal([]byte(item.Config), &config); err != nil || config["query"] != "metric railway.cpu.usage" || config["visualization"] != "line" || got[1].Revision != "rev1" {
+			t.Fatal("lost RailQL panel data", err)
+		}
 		if item.ID != "instance" || item.DashboardItemID != "widget" || item.Description != nil || item.DisplayConfig != `{"a":1,"z":2}` {
 			t.Fatalf("widget %#v", item)
 		}

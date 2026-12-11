@@ -125,12 +125,16 @@ func (v *CustomDomainStatusDnsRecordsDNSRecords) GetZone() string { return v.Zon
 
 // Dashboard includes the GraphQL fields of ObservabilityDashboard requested by the fragment Dashboard.
 type Dashboard struct {
-	Id    string                                             `json:"id"`
-	Items []DashboardItemsObservabilityDashboardItemInstance `json:"items"`
+	Id       string                                             `json:"id"`
+	Revision string                                             `json:"revision"`
+	Items    []DashboardItemsObservabilityDashboardItemInstance `json:"items"`
 }
 
 // GetId returns Dashboard.Id, and is useful for accessing the field via an interface.
 func (v *Dashboard) GetId() string { return v.Id }
+
+// GetRevision returns Dashboard.Revision, and is useful for accessing the field via an interface.
+func (v *Dashboard) GetRevision() string { return v.Revision }
 
 // GetItems returns Dashboard.Items, and is useful for accessing the field via an interface.
 func (v *Dashboard) GetItems() []DashboardItemsObservabilityDashboardItemInstance { return v.Items }
@@ -192,6 +196,9 @@ func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabil
 // DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig includes the requested fields of the GraphQL type ObservabilityDashboardItemConfig.
 type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig struct {
 	LogsFilter             *string                `json:"logsFilter"`
+	HttpMetric             *HttpMetricKind        `json:"httpMetric"`
+	Query                  *string                `json:"query"`
+	Visualization          *string                `json:"visualization"`
 	Measurements           []MetricMeasurement    `json:"measurements"`
 	ProjectUsageProperties []ProjectUsageProperty `json:"projectUsageProperties"`
 	ResourceIds            []string               `json:"resourceIds"`
@@ -200,6 +207,21 @@ type DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityD
 // GetLogsFilter returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.LogsFilter, and is useful for accessing the field via an interface.
 func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetLogsFilter() *string {
 	return v.LogsFilter
+}
+
+// GetHttpMetric returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.HttpMetric, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetHttpMetric() *HttpMetricKind {
+	return v.HttpMetric
+}
+
+// GetQuery returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.Query, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetQuery() *string {
+	return v.Query
+}
+
+// GetVisualization returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.Visualization, and is useful for accessing the field via an interface.
+func (v *DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig) GetVisualization() *string {
+	return v.Visualization
 }
 
 // GetMeasurements returns DashboardItemsObservabilityDashboardItemInstanceDashboardItemObservabilityDashboardItemConfig.Measurements, and is useful for accessing the field via an interface.
@@ -306,6 +328,14 @@ const (
 	EnvironmentPatchStatusStaged    EnvironmentPatchStatus = "STAGED"
 )
 
+type HttpMetricKind string
+
+const (
+	HttpMetricKindLatency     HttpMetricKind = "LATENCY"
+	HttpMetricKindRequests    HttpMetricKind = "REQUESTS"
+	HttpMetricKindStatusRatio HttpMetricKind = "STATUS_RATIO"
+)
+
 // ManagedBucket includes the GraphQL fields of Bucket requested by the fragment ManagedBucket.
 type ManagedBucket struct {
 	Id        string `json:"id"`
@@ -374,6 +404,11 @@ func (v *ManagedVolumeInstance) GetState() *VolumeState { return v.State }
 type MetricMeasurement string
 
 const (
+	MetricMeasurementAgentCacheReadTokens   MetricMeasurement = "AGENT_CACHE_READ_TOKENS"
+	MetricMeasurementAgentCacheWriteTokens  MetricMeasurement = "AGENT_CACHE_WRITE_TOKENS"
+	MetricMeasurementAgentInputTokens       MetricMeasurement = "AGENT_INPUT_TOKENS"
+	MetricMeasurementAgentOutputTokens      MetricMeasurement = "AGENT_OUTPUT_TOKENS"
+	MetricMeasurementAgentSpendUsd          MetricMeasurement = "AGENT_SPEND_USD"
 	MetricMeasurementBackupUsageGb          MetricMeasurement = "BACKUP_USAGE_GB"
 	MetricMeasurementCpuLimit               MetricMeasurement = "CPU_LIMIT"
 	MetricMeasurementCpuUsage               MetricMeasurement = "CPU_USAGE"
@@ -391,7 +426,12 @@ const (
 type ObservabilityDashboardItemType string
 
 const (
+	ObservabilityDashboardItemTypeDnsLogsItem        ObservabilityDashboardItemType = "DNS_LOGS_ITEM"
+	ObservabilityDashboardItemTypeHttpLogsItem       ObservabilityDashboardItemType = "HTTP_LOGS_ITEM"
+	ObservabilityDashboardItemTypeHttpMetricsItem    ObservabilityDashboardItemType = "HTTP_METRICS_ITEM"
+	ObservabilityDashboardItemTypeNetworkLogsItem    ObservabilityDashboardItemType = "NETWORK_LOGS_ITEM"
 	ObservabilityDashboardItemTypeProjectUsageItem   ObservabilityDashboardItemType = "PROJECT_USAGE_ITEM"
+	ObservabilityDashboardItemTypeRailqlItem         ObservabilityDashboardItemType = "RAILQL_ITEM"
 	ObservabilityDashboardItemTypeServiceLogsItem    ObservabilityDashboardItemType = "SERVICE_LOGS_ITEM"
 	ObservabilityDashboardItemTypeServiceMetricsItem ObservabilityDashboardItemType = "SERVICE_METRICS_ITEM"
 	ObservabilityDashboardItemTypeVolumeMetricsItem  ObservabilityDashboardItemType = "VOLUME_METRICS_ITEM"
@@ -559,13 +599,20 @@ func (v *ProjectUpdateInput) GetPrDeploys() bool { return v.PrDeploys }
 type ProjectUsageProperty string
 
 const (
-	ProjectUsagePropertyBackupUsage    ProjectUsageProperty = "BACKUP_USAGE"
-	ProjectUsagePropertyCpuUsage       ProjectUsageProperty = "CPU_USAGE"
-	ProjectUsagePropertyCurrentUsage   ProjectUsageProperty = "CURRENT_USAGE"
-	ProjectUsagePropertyDiskUsage      ProjectUsageProperty = "DISK_USAGE"
-	ProjectUsagePropertyEstimatedUsage ProjectUsageProperty = "ESTIMATED_USAGE"
-	ProjectUsagePropertyMemoryUsage    ProjectUsageProperty = "MEMORY_USAGE"
-	ProjectUsagePropertyNetworkUsage   ProjectUsageProperty = "NETWORK_USAGE"
+	ProjectUsagePropertyAgentTokenUsage    ProjectUsageProperty = "AGENT_TOKEN_USAGE"
+	ProjectUsagePropertyBackupUsage        ProjectUsageProperty = "BACKUP_USAGE"
+	ProjectUsagePropertyCloudAgentUsage    ProjectUsageProperty = "CLOUD_AGENT_USAGE"
+	ProjectUsagePropertyContainerUsage     ProjectUsageProperty = "CONTAINER_USAGE"
+	ProjectUsagePropertyCpuUsage           ProjectUsageProperty = "CPU_USAGE"
+	ProjectUsagePropertyCurrentUsage       ProjectUsageProperty = "CURRENT_USAGE"
+	ProjectUsagePropertyDiskUsage          ProjectUsageProperty = "DISK_USAGE"
+	ProjectUsagePropertyEstimatedUsage     ProjectUsageProperty = "ESTIMATED_USAGE"
+	ProjectUsagePropertyMemoryUsage        ProjectUsageProperty = "MEMORY_USAGE"
+	ProjectUsagePropertyNetworkUsage       ProjectUsageProperty = "NETWORK_USAGE"
+	ProjectUsagePropertyObjectStorageUsage ProjectUsageProperty = "OBJECT_STORAGE_USAGE"
+	ProjectUsagePropertySandboxUsage       ProjectUsageProperty = "SANDBOX_USAGE"
+	ProjectUsagePropertyStorageUsage       ProjectUsageProperty = "STORAGE_USAGE"
+	ProjectUsagePropertyVmUsage            ProjectUsageProperty = "VM_USAGE"
 )
 
 // ProjectWorkspace includes the requested fields of the GraphQL type Workspace.
@@ -3326,6 +3373,11 @@ func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDash
 	return v.Dashboard.Id
 }
 
+// GetRevision returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard.Revision, and is useful for accessing the field via an interface.
+func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) GetRevision() string {
+	return v.Dashboard.Revision
+}
+
 // GetItems returns getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard.Items, and is useful for accessing the field via an interface.
 func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard) GetItems() []DashboardItemsObservabilityDashboardItemInstance {
 	return v.Dashboard.Items
@@ -3359,6 +3411,8 @@ func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDash
 type __premarshalgetObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard struct {
 	Id string `json:"id"`
 
+	Revision string `json:"revision"`
+
 	Items []DashboardItemsObservabilityDashboardItemInstance `json:"items"`
 }
 
@@ -3374,6 +3428,7 @@ func (v *getObservabilityDashboardsObservabilityDashboardsQueryObservabilityDash
 	var retval __premarshalgetObservabilityDashboardsObservabilityDashboardsQueryObservabilityDashboardsConnectionEdgesQueryObservabilityDashboardsConnectionEdgeNodeObservabilityDashboard
 
 	retval.Id = v.Dashboard.Id
+	retval.Revision = v.Dashboard.Revision
 	retval.Items = v.Dashboard.Items
 	return &retval, nil
 }
@@ -5700,6 +5755,7 @@ query getObservabilityDashboards ($environmentId: String!, $after: String) {
 }
 fragment Dashboard on ObservabilityDashboard {
 	id
+	revision
 	items {
 		id
 		displayConfig
@@ -5710,6 +5766,9 @@ fragment Dashboard on ObservabilityDashboard {
 			type
 			config {
 				logsFilter
+				httpMetric
+				query
+				visualization
 				measurements
 				projectUsageProperties
 				resourceIds

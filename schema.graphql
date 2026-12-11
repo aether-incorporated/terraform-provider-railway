@@ -1420,6 +1420,11 @@ type Metric {
 
 """A thing that can be measured on Railway."""
 enum MetricMeasurement {
+  AGENT_CACHE_READ_TOKENS
+  AGENT_CACHE_WRITE_TOKENS
+  AGENT_INPUT_TOKENS
+  AGENT_OUTPUT_TOKENS
+  AGENT_SPEND_USD
   BACKUP_USAGE_GB
   CPU_LIMIT
   CPU_USAGE
@@ -1698,7 +1703,7 @@ type Mutation {
   observabilityDashboardReset(id: String!): Boolean!
 
   """Update an observability dashboard"""
-  observabilityDashboardUpdate(id: String!, input: [ObservabilityDashboardUpdateInput!]!): Boolean!
+  observabilityDashboardUpdate(id: String!, input: [ObservabilityDashboardUpdateInput!]!, revision: String): Boolean!
 
   """Deletes a Passkey"""
   passkeyDelete(id: String!): Boolean!
@@ -2222,6 +2227,7 @@ enum NotificationStatus {
 type ObservabilityDashboard implements Node {
   id: ID!
   items: [ObservabilityDashboardItemInstance!]!
+  revision: String!
 }
 
 type ObservabilityDashboardAlert implements Node {
@@ -2249,18 +2255,30 @@ type ObservabilityDashboardItem implements Node {
   type: ObservabilityDashboardItemType!
 }
 
+enum HttpMetricKind {
+  LATENCY
+  REQUESTS
+  STATUS_RATIO
+}
+
 type ObservabilityDashboardItemConfig {
+  httpMetric: HttpMetricKind
   logsFilter: String
   measurements: [MetricMeasurement!]
   projectUsageProperties: [ProjectUsageProperty!]
+  query: String
   resourceIds: [String!]
+  visualization: String
 }
 
 input ObservabilityDashboardItemConfigInput {
+  httpMetric: HttpMetricKind
   logsFilter: String
   measurements: [MetricMeasurement!]
   projectUsageProperties: [ProjectUsageProperty!]
+  query: String
   resourceIds: [String!]
+  visualization: String
 }
 
 input ObservabilityDashboardItemCreateInput {
@@ -2278,7 +2296,12 @@ type ObservabilityDashboardItemInstance implements Node {
 }
 
 enum ObservabilityDashboardItemType {
+  DNS_LOGS_ITEM
+  HTTP_LOGS_ITEM
+  HTTP_METRICS_ITEM
+  NETWORK_LOGS_ITEM
   PROJECT_USAGE_ITEM
+  RAILQL_ITEM
   SERVICE_LOGS_ITEM
   SERVICE_METRICS_ITEM
   VOLUME_METRICS_ITEM
@@ -2836,13 +2859,20 @@ input ProjectUpdateInput {
 }
 
 enum ProjectUsageProperty {
+  AGENT_TOKEN_USAGE
   BACKUP_USAGE
+  CLOUD_AGENT_USAGE
+  CONTAINER_USAGE
   CPU_USAGE
   CURRENT_USAGE
   DISK_USAGE
   ESTIMATED_USAGE
   MEMORY_USAGE
   NETWORK_USAGE
+  OBJECT_STORAGE_USAGE
+  SANDBOX_USAGE
+  STORAGE_USAGE
+  VM_USAGE
 }
 
 type ProjectVolumesConnection {

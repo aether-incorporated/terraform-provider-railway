@@ -8,6 +8,9 @@
 
 ### Features
 
+- Use `railway_variable.reference` or `railway_shared_variable.reference` as a consumer variable’s value to reference its source by name.
+- Read environment dashboard IDs, revisions, widgets, layouts and RailQL panel configuration with the `railway_observability_dashboards` data source.
+
 - Configure ordered pre-deploy commands and restart policies on `railway_service_instance`. On upgrade, declare any existing commands and nondefault restart settings you want to retain. Omission clears commands and selects `ON_FAILURE` with 10 retries.
 - Route a `railway_service_domain` to a specific port with `target_port`. Removing the port restores automatic detection.
 
