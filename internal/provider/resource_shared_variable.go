@@ -29,6 +29,7 @@ type SharedVariableResource struct {
 }
 
 type SharedVariableResourceModel struct {
+	Reference     types.String `tfsdk:"reference"`
 	Id            types.String `tfsdk:"id"`
 	Name          types.String `tfsdk:"name"`
 	Value         types.String `tfsdk:"value"`
@@ -44,6 +45,10 @@ func (r *SharedVariableResource) Schema(ctx context.Context, req resource.Schema
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Railway shared variable.",
 		Attributes: map[string]schema.Attribute{
+			"reference": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "Railway reference expression for this variable. Assign it to a variable's `value` in the same project and environment.",
+			},
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the variable.",
 				Computed:            true,
@@ -255,6 +260,7 @@ func getSharedVariable(ctx context.Context, client graphql.Client, projectId str
 	if value, ok := response.Variables[name]; ok {
 		data.Id = types.StringValue(fmt.Sprintf("%s:%s:%s", projectId, environmentId, name))
 		data.Name = types.StringValue(name)
+		data.Reference = variableReference("shared", name)
 		data.Value = types.StringValue(fmt.Sprintf("%v", value))
 		data.ProjectId = types.StringValue(projectId)
 		data.EnvironmentId = types.StringValue(environmentId)

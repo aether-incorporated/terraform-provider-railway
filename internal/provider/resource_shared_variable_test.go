@@ -17,7 +17,7 @@ func TestAccSharedVariableResourceDefault(t *testing.T) {
 				Config: testAccSharedVariableResourceConfigDefault("1234567890"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					testAccCheckFixtureAttr("railway_shared_variable.test", "id", "{project}:{environment}:API_KEY"),
-					resource.TestCheckResourceAttr("railway_shared_variable.test", "name", "API_KEY"),
+					resource.TestCheckResourceAttr("railway_shared_variable.test", "reference", "${{ shared.API_KEY }}"),
 					resource.TestCheckResourceAttr("railway_shared_variable.test", "value", "1234567890"),
 					resource.TestCheckResourceAttrPair("railway_shared_variable.test", "environment_id", "railway_environment.fixture", "id"),
 					resource.TestCheckResourceAttrPair("railway_shared_variable.test", "project_id", "railway_environment.fixture", "project_id"),

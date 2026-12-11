@@ -31,6 +31,7 @@ type VariableResource struct {
 }
 
 type VariableResourceModel struct {
+	Reference             types.String `tfsdk:"reference"`
 	Id                    types.String `tfsdk:"id"`
 	Name                  types.String `tfsdk:"name"`
 	Value                 types.String `tfsdk:"value"`
@@ -49,6 +50,10 @@ func (r *VariableResource) Schema(ctx context.Context, req resource.SchemaReques
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Railway service variable. Configure exactly one of `value` for a readable variable or `value_wo` with `value_wo_version` for a sealed variable whose value must not be stored in Terraform state. Changes to variables trigger service redeployment.",
 		Attributes: map[string]schema.Attribute{
+			"reference": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "Railway reference expression for this variable. Assign it to a variable's `value` in the same project and environment.",
+			},
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the variable.",
 				Computed:            true,
@@ -161,6 +166,7 @@ func (r *VariableResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	data.ProjectId = types.StringValue(service.Service.ProjectId)
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	if err := r.upsertVariable(ctx, data, config.ValueWriteOnly.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create variable, got error: %s", err))
 		return
@@ -198,41 +204,28 @@ func (r *VariableResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 
+	var exists bool
+	var err error
 	if data.isSealed() {
-		exists, err := sealedVariableExists(
-			ctx,
-			*r.client,
-			data.EnvironmentId.ValueString(),
-			data.ServiceId.ValueString(),
-			data.Name.ValueString(),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read sealed variable, got error: %s", err))
-			return
-		}
-		if !exists {
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		data.Id = types.StringValue(variableID(
-			data.ServiceId.ValueString(),
-			data.EnvironmentId.ValueString(),
-			data.Name.ValueString(),
-		))
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
+		exists, err = sealedVariableExists(ctx, *r.client, data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString())
+		data.Id = types.StringValue(variableID(data.ServiceId.ValueString(), data.EnvironmentId.ValueString(), data.Name.ValueString()))
+	} else {
+		exists, err = getVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString(), data)
 	}
-
-	exists, err := getVariable(ctx, *r.client, data.ProjectId.ValueString(), data.EnvironmentId.ValueString(), data.ServiceId.ValueString(), data.Name.ValueString(), data)
 	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read variable, got error: %s", err))
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read variable: %s", err))
 		return
 	}
 	if !exists {
 		resp.State.RemoveResource(ctx)
 		return
 	}
+	service, err := getService(ctx, *r.client, data.ServiceId.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read service: %s", err))
+		return
+	}
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -249,6 +242,12 @@ func (r *VariableResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
+	service, err := getService(ctx, *r.client, data.ServiceId.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read service: %s", err))
+		return
+	}
+	data.Reference = variableReference(service.Service.Name, data.Name.ValueString())
 	data.ProjectId = state.ProjectId
 	if err := r.upsertVariable(ctx, data, config.ValueWriteOnly.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update variable, got error: %s", err))
@@ -457,4 +456,8 @@ func variableID(serviceID string, environmentID string, name string) string {
 
 func replaceWhenUnsealing(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
 	resp.RequiresReplace = req.StateValue.IsNull() && !req.PlanValue.IsNull()
+}
+
+func variableReference(namespace, name string) types.String {
+	return types.StringValue(fmt.Sprintf("${{ %s.%s }}", namespace, name))
 }

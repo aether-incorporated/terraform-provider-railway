@@ -29,6 +29,7 @@ func TestAccVariableResource(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("railway_variable.readable", "value", "1234567890"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value"),
+					resource.TestCheckResourceAttr("railway_variable.sealed", "reference", "${{ terraform-provider-variable-test.TERRAFORM_SEALED_TEST }}"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value_wo"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "value_wo_version", "1"),
 					resource.TestCheckResourceAttr("railway_variable.transition", "value", "readable-value"),
@@ -56,6 +57,7 @@ func TestAccVariableResource(t *testing.T) {
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("railway_variable.readable", "value", "${{redis.REDIS_URL}}"),
+					resource.TestCheckResourceAttr("railway_variable.sealed", "reference", "${{ terraform-provider-variable-test.TERRAFORM_SEALED_TEST }}"),
 					resource.TestCheckNoResourceAttr("railway_variable.sealed", "value_wo"),
 					resource.TestCheckResourceAttr("railway_variable.sealed", "value_wo_version", "2"),
 					resource.TestCheckNoResourceAttr("railway_variable.transition", "value"),
@@ -156,5 +158,14 @@ func testAccVariableImportStateId(resourceName string) resource.ImportStateIdFun
 			resourceState.Primary.Attributes["service_id"],
 			resourceState.Primary.Attributes["name"],
 		), nil
+	}
+}
+
+func TestVariableReferences(t *testing.T) {
+	for _, namespace := range []string{"shared", "Postgres"} {
+		want := "${{ " + namespace + ".API_KEY }}"
+		if got := variableReference(namespace, "API_KEY").ValueString(); got != want {
+			t.Errorf("reference = %q, want %q", got, want)
+		}
 	}
 }
