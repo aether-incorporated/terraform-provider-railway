@@ -169,7 +169,7 @@ func (r *ServiceInstanceResource) Schema(ctx context.Context, req resource.Schem
 				Default:             stringdefault.StaticString(""),
 			},
 			"config_path": schema.StringAttribute{
-				MarkdownDescription: "Path to the Railway configuration file used by this service instance.",
+				MarkdownDescription: "Path to the Railway configuration file for a legacy service that already uses Config as Code. Railway no longer enables this feature for new services.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
@@ -627,6 +627,23 @@ func (r *ServiceInstanceResource) apply(ctx context.Context, data ServiceInstanc
 	)
 	if err != nil {
 		return err
+	}
+
+	// Reattaching restores Railway's retained configuration. Read it back before
+	// building the settings patch so resets also remove restored overrides.
+	serviceID := data.ServiceId.ValueString()
+	environmentID := data.EnvironmentId.ValueString()
+	if _, attached := current.Environment.Config.Services[serviceID]; !attached {
+		attach := railway.EnvironmentConfig{Services: map[string]railway.ServiceConfig{
+			serviceID: {IsCreated: true},
+		}}
+		if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, environmentID, attach, "Reattach Terraform service instance"); err != nil {
+			return err
+		}
+		current, err = getManagedServiceInstance(ctx, *r.client, environmentID, serviceID)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := commitAndWaitForEnvironmentPatch(

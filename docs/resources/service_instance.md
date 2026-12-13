@@ -35,7 +35,7 @@ resource "railway_service_instance" "api" {
 
 ### Optional
 
-- `config_path` (String) Path to the Railway configuration file used by this service instance.
+- `config_path` (String) Path to the Railway configuration file for a legacy service that already uses Config as Code. Railway no longer enables this feature for new services.
 - `cron_schedule` (String) Cron schedule for this service instance. Only allowed when the total number of replicas across all regions is `1`.
 - `healthcheck_path` (String) HTTP path Railway uses to check this service instance. Omit to disable the healthcheck.
 - `healthcheck_timeout` (Number) Maximum healthcheck duration in seconds. Omit or set to zero to reset the timeout.

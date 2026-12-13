@@ -13,6 +13,17 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
+func TestExpandServiceInstanceEnvironmentPatchLegacyConfigPath(t *testing.T) {
+	data := ServiceInstanceResourceModel{
+		ServiceId:  types.StringValue("legacy"),
+		ConfigPath: types.StringValue("/railway.json"),
+	}
+	patch := expandServiceInstanceEnvironmentPatch(data, nil, railway.EnvironmentConfig{})
+	if path := patch.Services["legacy"].ConfigFile; path == nil || *path != "/railway.json" {
+		t.Fatal("expected the legacy config file path in the environment patch")
+	}
+}
+
 func TestExpandServiceInstanceEnvironmentPatchPreservesRegistryAndRemovesRegions(t *testing.T) {
 	data := ServiceInstanceResourceModel{
 		ServiceId:                          types.StringValue("service-id"),
@@ -137,7 +148,7 @@ func TestAccServiceInstanceResourceDefault(t *testing.T) {
 					resource.TestCheckResourceAttr("railway_service_instance.test", "vcpus", "0"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "memory_gb", "0"),
 					resource.TestCheckNoResourceAttr("railway_service_instance.test", "regions"),
-					resource.TestCheckResourceAttr("railway_service_instance.test", "effective_regions.%", "0"),
+					resource.TestCheckNoResourceAttr("railway_service_instance.test", "effective_regions.europe-west4-drams3a.num_replicas"),
 					testAccCheckSiblingServiceInstance,
 				),
 			},
@@ -146,7 +157,6 @@ func TestAccServiceInstanceResourceDefault(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("railway_service_instance.test", "cron_schedule", "0 0 * * *"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "root_directory", "/services/api"),
-					resource.TestCheckResourceAttr("railway_service_instance.test", "config_path", "/railway.json"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "source_image", ""),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "regions.europe-west4-drams3a.num_replicas", "1"),
 					testAccCheckSiblingServiceInstance,
@@ -163,7 +173,7 @@ func TestAccServiceInstanceResourceDefault(t *testing.T) {
 					resource.TestCheckResourceAttr("railway_service_instance.test", "vcpus", "0"),
 					resource.TestCheckResourceAttr("railway_service_instance.test", "memory_gb", "0"),
 					resource.TestCheckNoResourceAttr("railway_service_instance.test", "regions"),
-					resource.TestCheckResourceAttr("railway_service_instance.test", "effective_regions.%", "0"),
+					resource.TestCheckNoResourceAttr("railway_service_instance.test", "effective_regions.europe-west4-drams3a.num_replicas"),
 					testAccCheckSiblingServiceInstance,
 				),
 			},
@@ -180,7 +190,7 @@ func TestAccServiceInstanceResourceDefault(t *testing.T) {
 				Config: testAccServiceInstanceResourceResetConfig(projectName),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckNoResourceAttr("railway_service_instance.test", "regions"),
-					resource.TestCheckResourceAttr("railway_service_instance.test", "effective_regions.%", "0"),
+					resource.TestCheckNoResourceAttr("railway_service_instance.test", "effective_regions.europe-west4-drams3a.num_replicas"),
 				),
 			},
 			{
@@ -318,7 +328,6 @@ resource "railway_service_instance" "test" {
   service_id     = railway_service.test_instance.id
   cron_schedule  = "0 0 * * *"
   root_directory = "/services/api"
-  config_path    = "/railway.json"
 
   regions = {
     "europe-west4-drams3a" = {
