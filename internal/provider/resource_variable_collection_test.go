@@ -8,6 +8,7 @@ import (
 )
 
 func TestAccVariableCollectionResourceDefault(t *testing.T) {
+	useAcceptanceService(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -16,9 +17,9 @@ func TestAccVariableCollectionResourceDefault(t *testing.T) {
 			{
 				Config: testAccVariableCollectionResourceConfigDefault("one", "two", "three"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckFixtureAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_A:VALUE_B:VALUE_C"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "service_id", "railway_service.fixture", "id"),
+					accService.checkAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_A:VALUE_B:VALUE_C"),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "service_id", accService.serviceID),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.name", "VALUE_A"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.value", "one"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.1.name", "VALUE_B"),
@@ -31,16 +32,16 @@ func TestAccVariableCollectionResourceDefault(t *testing.T) {
 			{
 				ResourceName:      "railway_variable_collection.test",
 				ImportState:       true,
-				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:VALUE_A:VALUE_B:VALUE_C"),
+				ImportStateIdFunc: accService.importID("{service}:{environment_name}:VALUE_A:VALUE_B:VALUE_C"),
 				ImportStateVerify: true,
 			},
 			// Update and Read testing
 			{
 				Config: testAccVariableCollectionResourceConfigDefault("four", "five", "six"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckFixtureAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_A:VALUE_B:VALUE_C"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "service_id", "railway_service.fixture", "id"),
+					accService.checkAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_A:VALUE_B:VALUE_C"),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "service_id", accService.serviceID),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.name", "VALUE_A"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.value", "four"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.1.name", "VALUE_B"),
@@ -53,16 +54,16 @@ func TestAccVariableCollectionResourceDefault(t *testing.T) {
 			{
 				ResourceName:      "railway_variable_collection.test",
 				ImportState:       true,
-				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:VALUE_A:VALUE_B:VALUE_C"),
+				ImportStateIdFunc: accService.importID("{service}:{environment_name}:VALUE_A:VALUE_B:VALUE_C"),
 				ImportStateVerify: true,
 			},
 			// Update and Read testing
 			{
 				Config: testAccVariableCollectionResourceConfigNonDefault("four", "five", "six"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckFixtureAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_B:VALUE_C:VALUE_D"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_variable_collection.test", "service_id", "railway_service.fixture", "id"),
+					accService.checkAttr("railway_variable_collection.test", "id", "{service}:{environment}:VALUE_B:VALUE_C:VALUE_D"),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_variable_collection.test", "service_id", accService.serviceID),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.name", "VALUE_B"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.0.value", "four"),
 					resource.TestCheckResourceAttr("railway_variable_collection.test", "variables.1.name", "VALUE_C"),
@@ -75,7 +76,7 @@ func TestAccVariableCollectionResourceDefault(t *testing.T) {
 			{
 				ResourceName:      "railway_variable_collection.test",
 				ImportState:       true,
-				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:VALUE_B:VALUE_C:VALUE_D"),
+				ImportStateIdFunc: accService.importID("{service}:{environment_name}:VALUE_B:VALUE_C:VALUE_D"),
 				ImportStateVerify: true,
 			},
 			// Delete testing automatically occurs in TestCase
@@ -86,8 +87,8 @@ func TestAccVariableCollectionResourceDefault(t *testing.T) {
 func testAccVariableCollectionResourceConfigDefault(valueA, valueB, valueC string) string {
 	return testAccFixtureServiceConfig() + fmt.Sprintf(`
 resource "railway_variable_collection" "test" {
-  environment_id = railway_environment.fixture.id
-  service_id = railway_service.fixture.id
+  environment_id = local.environment_id
+  service_id = local.service_id
 
   variables = [
     {
@@ -110,8 +111,8 @@ resource "railway_variable_collection" "test" {
 func testAccVariableCollectionResourceConfigNonDefault(valueB, valueC, valueD string) string {
 	return testAccFixtureServiceConfig() + fmt.Sprintf(`
 resource "railway_variable_collection" "test" {
-  environment_id = railway_environment.fixture.id
-  service_id = railway_service.fixture.id
+  environment_id = local.environment_id
+  service_id = local.service_id
 
   variables = [
     {

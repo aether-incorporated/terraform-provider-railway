@@ -11,6 +11,7 @@ import (
 )
 
 func TestAccServiceDomainResourceDefault(t *testing.T) {
+	useAcceptanceService(t)
 	// Railway subdomains are global, so each run claims fresh ones.
 	subdomain := "tf-acc-" + acctest.RandString(8)
 	secondSubdomain := subdomain + "-2"
@@ -26,9 +27,9 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", subdomain),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "target_port", "8080"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "service_id", "railway_service.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "project_id", "railway_environment.fixture", "project_id"),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "service_id", accService.serviceID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "project_id", testAccProjectId),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "domain", subdomain+".up.railway.app"),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "suffix", "up.railway.app"),
 				),
@@ -37,7 +38,7 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 			{
 				ResourceName:      "railway_service_domain.test",
 				ImportState:       true,
-				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:" + subdomain + ".up.railway.app"),
+				ImportStateIdFunc: accService.importID("{service}:{environment_name}:" + subdomain + ".up.railway.app"),
 				ImportStateVerify: true,
 			},
 			// Clear the explicit port.
@@ -47,9 +48,9 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 					resource.TestCheckNoResourceAttr("railway_service_domain.test", "target_port"),
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", subdomain),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "service_id", "railway_service.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "project_id", "railway_environment.fixture", "project_id"),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "service_id", accService.serviceID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "project_id", testAccProjectId),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "domain", subdomain+".up.railway.app"),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "suffix", "up.railway.app"),
 				),
@@ -60,9 +61,9 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("railway_service_domain.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "subdomain", secondSubdomain),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "service_id", "railway_service.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_service_domain.test", "project_id", "railway_environment.fixture", "project_id"),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "service_id", accService.serviceID),
+					resource.TestCheckResourceAttr("railway_service_domain.test", "project_id", testAccProjectId),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "domain", secondSubdomain+".up.railway.app"),
 					resource.TestCheckResourceAttr("railway_service_domain.test", "suffix", "up.railway.app"),
 				),
@@ -71,7 +72,7 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 			{
 				ResourceName:      "railway_service_domain.test",
 				ImportState:       true,
-				ImportStateIdFunc: testAccFixtureImportStateId("{service}:{environment_name}:" + secondSubdomain + ".up.railway.app"),
+				ImportStateIdFunc: accService.importID("{service}:{environment_name}:" + secondSubdomain + ".up.railway.app"),
 				ImportStateVerify: true,
 			},
 			// Delete testing automatically occurs in TestCase
@@ -80,9 +81,9 @@ func TestAccServiceDomainResourceDefault(t *testing.T) {
 }
 
 func TestAccServiceDomainResourceExternalDeletion(t *testing.T) {
-	projectName := "tf-acc-domain-" + acctest.RandStringFromCharSet(8, acctest.CharSetAlphaNum)
+	useAcceptanceService(t)
 	subdomain := "tf-acc-" + acctest.RandStringFromCharSet(8, acctest.CharSetAlphaNum)
-	config := testAccServiceDomainResourceExternalDeletionConfig(projectName, subdomain)
+	config := testAccServiceDomainResourceConfigDefault(subdomain, "")
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -121,28 +122,8 @@ func testAccServiceDomainResourceConfigDefault(name, portConfig string) string {
 resource "railway_service_domain" "test" {
   subdomain = "%s"
   %s
-  environment_id = railway_environment.fixture.id
-  service_id = railway_service.fixture.id
+  environment_id = local.environment_id
+  service_id = local.service_id
 }
 `, name, portConfig)
-}
-
-func testAccServiceDomainResourceExternalDeletionConfig(projectName string, subdomain string) string {
-	return fmt.Sprintf(`
-resource "railway_project" "test" {
-  workspace_id = "`+testAccWorkspaceId+`"
-  name = "%s"
-}
-
-resource "railway_service" "test" {
-  name       = "domain-test"
-  project_id = railway_project.test.id
-}
-
-resource "railway_service_domain" "test" {
-  subdomain     = "%s"
-  environment_id = railway_project.test.default_environment.id
-  service_id    = railway_service.test.id
-}
-`, projectName, subdomain)
 }

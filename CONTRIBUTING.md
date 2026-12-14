@@ -37,7 +37,9 @@ In order to run the full suite of Acceptance tests, run `make testacc`.
 
 *Note:* Acceptance tests create real resources, and often cost money to run.
 
-Run them against a dedicated Railway workspace, never one holding real projects, with one empty project in it that the tests share. Railway allows one new project per workspace every 30 seconds, so tests of resources that attach to a service create their own environment and service inside the shared project instead of a project each. Tests of project-level behaviour still create projects, and the provider waits out the rate limit, so a full run takes several minutes. A run that dies partway can leave `tf-acc-*` projects, or environments in the shared project, behind to delete by hand. Set:
+Run acceptance tests against a dedicated Railway workspace with one shared test project. The domain, TCP proxy, shared-variable consumer, and variable-collection tests create one uniquely named service and environment per test run and reuse them sequentially. Each test still creates, imports, and destroys its own resources as applicable. The test binary removes the shared service and environment on exit, including after test failures. An interrupted process can leave resources named `tf-acc-*` behind.
+
+Tests that exercise project, service, or environment lifecycles create their own fixtures. Railway's daily service creation quota and its limit of one new project per workspace every 30 seconds still apply. Set the following variables to select the test workspace and project.
 
 | Variable                    | Value                                                               |
 | --------------------------- | ------------------------------------------------------------------- |
