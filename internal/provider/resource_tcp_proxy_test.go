@@ -8,6 +8,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
+func TestTcpProxyDomainInState(t *testing.T) {
+	for _, domain := range []string{"example.proxy.rlwy.net.", "example.proxy.rlwy.net"} {
+		var data TcpProxyResourceModel
+		data.setProxy(TCPProxy{Domain: domain})
+		if got := data.Domain.ValueString(); got != "example.proxy.rlwy.net" {
+			t.Errorf("domain %q produced %q", domain, got)
+		}
+	}
+}
+
 func TestAccTcpProxyResourceDefault(t *testing.T) {
 	useAcceptanceService(t)
 	resource.Test(t, resource.TestCase{

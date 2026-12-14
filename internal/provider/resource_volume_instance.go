@@ -329,7 +329,10 @@ func (r *VolumeInstanceResource) Delete(ctx context.Context, req resource.Delete
 			data.EnvironmentId.ValueString(),
 		)
 		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete volume instance, got error: %s", err))
+			resp.Diagnostics.AddError("Unable to delete volume instance", fmt.Sprintf(
+				"Railway rejected deletion of volume %s in environment %s: %s. Terraform will retain the instance in state. Deleting the project volume affects all environments.",
+				data.VolumeId.ValueString(), data.EnvironmentId.ValueString(), err,
+			))
 			return
 		}
 		if !response.VolumeInstanceUpdate {
