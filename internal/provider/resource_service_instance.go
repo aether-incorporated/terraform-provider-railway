@@ -9,6 +9,7 @@ import (
 	"github.com/aether-incorporated/terraform-provider-railway/internal/railway"
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -18,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -56,6 +58,9 @@ type ServiceInstanceResourceModel struct {
 	StartCommand                       types.String  `tfsdk:"start_command"`
 	HealthcheckPath                    types.String  `tfsdk:"healthcheck_path"`
 	HealthcheckTimeout                 types.Int64   `tfsdk:"healthcheck_timeout"`
+	PreDeployCommand                   types.List    `tfsdk:"pre_deploy_command"`
+	RestartPolicyType                  types.String  `tfsdk:"restart_policy_type"`
+	RestartPolicyMaxRetries            types.Int64   `tfsdk:"restart_policy_max_retries"`
 	VCpus                              types.Float64 `tfsdk:"vcpus"`
 	MemoryGb                           types.Float64 `tfsdk:"memory_gb"`
 	StaticEgressEnabled                types.Bool    `tfsdk:"static_egress_enabled"`
@@ -164,7 +169,7 @@ func (r *ServiceInstanceResource) Schema(ctx context.Context, req resource.Schem
 				Default:             stringdefault.StaticString(""),
 			},
 			"config_path": schema.StringAttribute{
-				MarkdownDescription: "Path to the Railway configuration file used by this service instance.",
+				MarkdownDescription: "Path to the Railway configuration file for a legacy service that already uses Config as Code. Railway no longer enables this feature for new services.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
@@ -218,6 +223,32 @@ func (r *ServiceInstanceResource) Schema(ctx context.Context, req resource.Schem
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(0),
+				Validators: []validator.Int64{
+					int64validator.AtLeast(0),
+				},
+			},
+			"pre_deploy_command": schema.ListAttribute{
+				MarkdownDescription: "Command Railway runs before deployment, supplied as a list with at most one entry. Omit to remove the pre-deploy step.",
+				Validators:          []validator.List{listvalidator.SizeAtMost(1)},
+				ElementType:         types.StringType,
+				Optional:            true,
+				Computed:            true,
+				Default:             listdefault.StaticValue(types.ListValueMust(types.StringType, []attr.Value{})),
+			},
+			"restart_policy_type": schema.StringAttribute{
+				MarkdownDescription: "Restart policy of this service instance: `ON_FAILURE`, `ALWAYS` or `NEVER`. **Default** `ON_FAILURE`.",
+				Optional:            true,
+				Computed:            true,
+				Default:             stringdefault.StaticString("ON_FAILURE"),
+				Validators: []validator.String{
+					stringvalidator.OneOf("ON_FAILURE", "ALWAYS", "NEVER"),
+				},
+			},
+			"restart_policy_max_retries": schema.Int64Attribute{
+				MarkdownDescription: "Maximum number of restarts under `ON_FAILURE`. **Default** `10`.",
+				Optional:            true,
+				Computed:            true,
+				Default:             int64default.StaticInt64(10),
 				Validators: []validator.Int64{
 					int64validator.AtLeast(0),
 				},
@@ -598,6 +629,23 @@ func (r *ServiceInstanceResource) apply(ctx context.Context, data ServiceInstanc
 		return err
 	}
 
+	// Reattaching restores Railway's retained configuration. Read it back before
+	// building the settings patch so resets also remove restored overrides.
+	serviceID := data.ServiceId.ValueString()
+	environmentID := data.EnvironmentId.ValueString()
+	if _, attached := current.Environment.Config.Services[serviceID]; !attached {
+		attach := railway.EnvironmentConfig{Services: map[string]railway.ServiceConfig{
+			serviceID: {IsCreated: true},
+		}}
+		if err := commitAndWaitForEnvironmentPatch(ctx, *r.client, environmentID, attach, "Reattach Terraform service instance"); err != nil {
+			return err
+		}
+		current, err = getManagedServiceInstance(ctx, *r.client, environmentID, serviceID)
+		if err != nil {
+			return err
+		}
+	}
+
 	if err := commitAndWaitForEnvironmentPatch(
 		ctx,
 		*r.client,
@@ -693,6 +741,9 @@ func (r *ServiceInstanceResource) read(ctx context.Context, data *ServiceInstanc
 		data.StartCommand = types.StringValue("")
 		data.HealthcheckPath = types.StringValue("")
 		data.HealthcheckTimeout = types.Int64Value(0)
+		data.PreDeployCommand = stringListValue(nil)
+		data.RestartPolicyType = types.StringValue("ON_FAILURE")
+		data.RestartPolicyMaxRetries = types.Int64Value(10)
 		data.VCpus = types.Float64Value(0)
 		data.MemoryGb = types.Float64Value(0)
 		data.Id = types.StringValue(serviceInstanceResourceId(*data))
@@ -738,6 +789,9 @@ func (r *ServiceInstanceResource) read(ctx context.Context, data *ServiceInstanc
 	} else {
 		data.HealthcheckTimeout = types.Int64Value(0)
 	}
+	data.PreDeployCommand = stringListValue(instance.PreDeployCommand)
+	data.RestartPolicyType = types.StringValue(instance.RestartPolicyType)
+	data.RestartPolicyMaxRetries = types.Int64Value(int64(instance.RestartPolicyMaxRetries))
 
 	vcpus, memoryGb := flattenServiceInstanceLimits(response.ServiceInstanceLimitOverride)
 	data.VCpus = types.Float64Value(vcpus)
@@ -901,9 +955,12 @@ func expandServiceInstanceEnvironmentPatch(
 					LimitOverride: &railway.ServiceLimitOverrideConfig{
 						Containers: containers,
 					},
-					MultiRegionConfig:   multiRegionConfig,
-					RegistryCredentials: registryCredentials,
-					StartCommand:        stringPointer(data.StartCommand.ValueString()),
+					MultiRegionConfig:       multiRegionConfig,
+					PreDeployCommand:        stringListElements(data.PreDeployCommand),
+					RegistryCredentials:     registryCredentials,
+					RestartPolicyMaxRetries: int64Pointer(data.RestartPolicyMaxRetries.ValueInt64()),
+					RestartPolicyType:       stringPointer(data.RestartPolicyType.ValueString()),
+					StartCommand:            stringPointer(data.StartCommand.ValueString()),
 				},
 			},
 		},
@@ -915,6 +972,32 @@ func stringPointer(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+func int64Pointer(value int64) *int64 {
+	return &value
+}
+
+func stringListValue(values []string) types.List {
+	elements := make([]attr.Value, 0, len(values))
+	for _, value := range values {
+		elements = append(elements, types.StringValue(value))
+	}
+	return types.ListValueMust(types.StringType, elements)
+}
+
+// nil for an empty list, so that the patch clears the setting.
+func stringListElements(value types.List) []string {
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	var result []string
+	for _, element := range value.Elements() {
+		if text, ok := element.(types.String); ok && !text.IsNull() && !text.IsUnknown() {
+			result = append(result, text.ValueString())
+		}
+	}
+	return result
 }
 
 func optionalStringValue(value *string) types.String {

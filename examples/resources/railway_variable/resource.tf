@@ -12,3 +12,10 @@ resource "railway_variable" "sealed" {
   environment_id   = railway_project.example.default_environment.id
   service_id       = railway_service.example.id
 }
+
+resource "railway_variable" "consumer" {
+  service_id     = railway_service.worker.id
+  environment_id = railway_variable.sealed.environment_id
+  name           = "API_KEY"
+  value          = railway_variable.sealed.reference
+}

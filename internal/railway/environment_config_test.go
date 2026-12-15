@@ -66,3 +66,18 @@ func TestVolumePatchWireFormats(t *testing.T) {
 		})
 	}
 }
+
+func TestSharedVariablePatchWireFormat(t *testing.T) {
+	for _, tc := range []struct {
+		patch EnvironmentConfig
+		want  string
+	}{
+		{SealedSharedVariablePatch("API_KEY", "synthetic"), `{"sharedVariables":{"API_KEY":{"value":"synthetic","isSealed":true}}}`},
+		{DeleteSharedVariablePatch("API_KEY"), `{"sharedVariables":{"API_KEY":null}}`},
+	} {
+		got, err := json.Marshal(tc.patch)
+		if err != nil || string(got) != tc.want {
+			t.Fatalf("shared variable patch differs: %s (%v)", got, err)
+		}
+	}
+}

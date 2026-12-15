@@ -8,7 +8,18 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
+func TestTcpProxyDomainInState(t *testing.T) {
+	for _, domain := range []string{"example.proxy.rlwy.net.", "example.proxy.rlwy.net"} {
+		var data TcpProxyResourceModel
+		data.setProxy(TCPProxy{Domain: domain})
+		if got := data.Domain.ValueString(); got != "example.proxy.rlwy.net" {
+			t.Errorf("domain %q produced %q", domain, got)
+		}
+	}
+}
+
 func TestAccTcpProxyResourceDefault(t *testing.T) {
+	useAcceptanceService(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -19,8 +30,8 @@ func TestAccTcpProxyResourceDefault(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("railway_tcp_proxy.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "application_port", "6379"),
-					resource.TestCheckResourceAttrPair("railway_tcp_proxy.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_tcp_proxy.test", "service_id", "railway_service.fixture", "id"),
+					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "service_id", accService.serviceID),
 					resource.TestCheckResourceAttrSet("railway_tcp_proxy.test", "proxy_port"),
 					resource.TestCheckResourceAttrSet("railway_tcp_proxy.test", "domain"),
 				),
@@ -38,8 +49,8 @@ func TestAccTcpProxyResourceDefault(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("railway_tcp_proxy.test", "id", uuidRegex()),
 					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "application_port", "6379"),
-					resource.TestCheckResourceAttrPair("railway_tcp_proxy.test", "environment_id", "railway_environment.fixture", "id"),
-					resource.TestCheckResourceAttrPair("railway_tcp_proxy.test", "service_id", "railway_service.fixture", "id"),
+					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "environment_id", accService.environmentID),
+					resource.TestCheckResourceAttr("railway_tcp_proxy.test", "service_id", accService.serviceID),
 					resource.TestCheckResourceAttrSet("railway_tcp_proxy.test", "proxy_port"),
 					resource.TestCheckResourceAttrSet("railway_tcp_proxy.test", "domain"),
 				),
@@ -53,8 +64,8 @@ func testAccTcpProxyResourceConfigDefault(port int) string {
 	return testAccFixtureServiceConfig() + fmt.Sprintf(`
 resource "railway_tcp_proxy" "test" {
   application_port = "%d"
-  environment_id = railway_environment.fixture.id
-  service_id = railway_service.fixture.id
+  environment_id = local.environment_id
+  service_id = local.service_id
 }
 `, port)
 }

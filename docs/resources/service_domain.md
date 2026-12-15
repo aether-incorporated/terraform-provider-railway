@@ -15,6 +15,7 @@ Railway service domain.
 ```terraform
 resource "railway_service_domain" "api" {
   subdomain      = "example-api"
+  target_port    = 8080
   environment_id = railway_project.example.default_environment.id
   service_id     = railway_service.example.id
 }
@@ -28,6 +29,10 @@ resource "railway_service_domain" "api" {
 - `environment_id` (String) Identifier of the environment the service domain belongs to.
 - `service_id` (String) Identifier of the service the service domain belongs to.
 - `subdomain` (String) Subdomain of the service domain.
+
+### Optional
+
+- `target_port` (Number) Port of the service the domain routes to. Omit to let Railway detect it.
 
 ### Read-Only
 

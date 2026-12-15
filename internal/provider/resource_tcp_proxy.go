@@ -145,14 +145,7 @@ func (r *TcpProxyResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	proxy := response.TcpProxyCreate.TCPProxy
-
-	data.Id = types.StringValue(proxy.Id)
-	data.ApplicationPort = types.Int64Value(int64(proxy.ApplicationPort))
-	data.EnvironmentId = types.StringValue(proxy.EnvironmentId)
-	data.ServiceId = types.StringValue(proxy.ServiceId)
-	data.ProxyPort = types.Int64Value(int64(proxy.ProxyPort))
-	data.Domain = types.StringValue(proxy.Domain)
+	data.setProxy(response.TcpProxyCreate.TCPProxy)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -175,16 +168,21 @@ func (r *TcpProxyResource) Read(ctx context.Context, req resource.ReadRequest, r
 
 	for _, proxy := range response.TcpProxies {
 		if proxy.Id == data.Id.ValueString() {
-			data.Id = types.StringValue(proxy.Id)
-			data.ApplicationPort = types.Int64Value(int64(proxy.ApplicationPort))
-			data.EnvironmentId = types.StringValue(proxy.EnvironmentId)
-			data.ServiceId = types.StringValue(proxy.ServiceId)
-			data.ProxyPort = types.Int64Value(int64(proxy.ProxyPort))
-			data.Domain = types.StringValue(proxy.Domain)
+			data.setProxy(proxy.TCPProxy)
+			break
 		}
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+func (data *TcpProxyResourceModel) setProxy(proxy TCPProxy) {
+	data.Id = types.StringValue(proxy.Id)
+	data.ApplicationPort = types.Int64Value(int64(proxy.ApplicationPort))
+	data.EnvironmentId = types.StringValue(proxy.EnvironmentId)
+	data.ServiceId = types.StringValue(proxy.ServiceId)
+	data.ProxyPort = types.Int64Value(int64(proxy.ProxyPort))
+	data.Domain = types.StringValue(strings.TrimSuffix(proxy.Domain, "."))
 }
 
 func (r *TcpProxyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

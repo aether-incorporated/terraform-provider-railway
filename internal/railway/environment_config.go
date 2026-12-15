@@ -1,9 +1,10 @@
 package railway
 
 type EnvironmentConfig struct {
-	Buckets  map[string]BucketConfig  `json:"buckets,omitempty"`
-	Services map[string]ServiceConfig `json:"services,omitempty"`
-	Volumes  map[string]VolumeConfig  `json:"volumes,omitempty"`
+	SharedVariables map[string]*VariableConfig `json:"sharedVariables,omitempty"`
+	Buckets         map[string]BucketConfig    `json:"buckets,omitempty"`
+	Services        map[string]ServiceConfig   `json:"services,omitempty"`
+	Volumes         map[string]VolumeConfig    `json:"volumes,omitempty"`
 }
 
 type BucketConfig struct {
@@ -27,13 +28,16 @@ type ServiceConfig struct {
 }
 
 type ServiceDeployConfig struct {
-	CronSchedule        *string                           `json:"cronSchedule"`
-	HealthcheckPath     *string                           `json:"healthcheckPath"`
-	HealthcheckTimeout  *int64                            `json:"healthcheckTimeout"`
-	LimitOverride       *ServiceLimitOverrideConfig       `json:"limitOverride,omitempty"`
-	MultiRegionConfig   map[string]*ServiceRegionConfig   `json:"multiRegionConfig"`
-	RegistryCredentials *ServiceRegistryCredentialsConfig `json:"registryCredentials"`
-	StartCommand        *string                           `json:"startCommand"`
+	CronSchedule            *string                           `json:"cronSchedule"`
+	HealthcheckPath         *string                           `json:"healthcheckPath"`
+	HealthcheckTimeout      *int64                            `json:"healthcheckTimeout"`
+	LimitOverride           *ServiceLimitOverrideConfig       `json:"limitOverride,omitempty"`
+	MultiRegionConfig       map[string]*ServiceRegionConfig   `json:"multiRegionConfig"`
+	PreDeployCommand        []string                          `json:"preDeployCommand"`
+	RegistryCredentials     *ServiceRegistryCredentialsConfig `json:"registryCredentials"`
+	RestartPolicyMaxRetries *int64                            `json:"restartPolicyMaxRetries"`
+	RestartPolicyType       *string                           `json:"restartPolicyType"`
+	StartCommand            *string                           `json:"startCommand"`
 }
 
 type ServiceLimitOverrideConfig struct {
@@ -71,6 +75,14 @@ func SealedVariablePatch(serviceID string, name string, value string) Environmen
 		Value:    value,
 		IsSealed: true,
 	})
+}
+
+func SealedSharedVariablePatch(name, value string) EnvironmentConfig {
+	return EnvironmentConfig{SharedVariables: map[string]*VariableConfig{name: {Value: value, IsSealed: true}}}
+}
+
+func DeleteSharedVariablePatch(name string) EnvironmentConfig {
+	return EnvironmentConfig{SharedVariables: map[string]*VariableConfig{name: nil}}
 }
 
 func DeleteVariablePatch(serviceID string, name string) EnvironmentConfig {

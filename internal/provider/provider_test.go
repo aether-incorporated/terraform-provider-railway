@@ -1,11 +1,13 @@
 package provider
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -23,11 +25,6 @@ var testAccProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServe
 	"railway": providerserver.NewProtocol6WithError(New("test")()),
 }
 
-// Acceptance tests run inside a dedicated Railway workspace, so they never touch real projects.
-// Tests of resources that attach to a service share one long-lived project in it and create
-// their own environment and service there, because Railway allows only one new project per
-// workspace every 30 seconds. Tests of project-level behaviour still create their own project,
-// pinned to the workspace because an account token can see several.
 var (
 	testAccWorkspaceId = os.Getenv("RAILWAY_TEST_WORKSPACE_ID")
 	testAccProjectId   = os.Getenv("RAILWAY_TEST_PROJECT_ID")
@@ -56,40 +53,107 @@ resource "railway_environment" "fixture" {
 `, testAccFixtureEnvironmentName, testAccProjectId)
 }
 
-// testAccFixtureServiceConfig adds a service to the fixture environment, for tests of
-// resources that attach to one. Railway caps new accounts at 25 new services a day, so tests
-// that do not attach to a service use testAccFixtureConfig instead.
-func testAccFixtureServiceConfig() string {
-	return testAccFixtureConfig() + `
-resource "railway_service" "fixture" {
-  name       = "fixture"
-  project_id = railway_environment.fixture.project_id
-}
-`
+// Attachment tests run serially and own only the child resource under test.
+type acceptanceService struct {
+	name          string
+	environmentID string
+	serviceID     string
+	err           error
 }
 
-// fillFixtureTemplate replaces `{project}`, `{environment}`, `{environment_name}` and
-// `{service}` with the values the fixture resources received in state.
+var accService = acceptanceService{name: "tf-acc-service-" + acctest.RandString(10)}
+
+func useAcceptanceService(t *testing.T) {
+	t.Helper()
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("set TF_ACC to run Railway acceptance tests")
+	}
+	testAccPreCheck(t)
+	if accService.serviceID == "" && accService.err == nil {
+		accService.err = accService.create()
+	}
+	if accService.err != nil {
+		t.Fatal(accService.err)
+	}
+}
+
+func (f *acceptanceService) create() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	client := testAccClient()
+	env, err := retryWhileRateLimited(ctx, sleepWithContext, func() (*createEnvironmentResponse, error) {
+		return createEnvironment(ctx, client, EnvironmentCreateInput{ProjectId: testAccProjectId, Name: f.name, SkipInitialDeploys: true})
+	})
+	if err != nil {
+		return fmt.Errorf("create fixture environment: %w", err)
+	}
+	f.environmentID = env.EnvironmentCreate.Id
+	service, err := createService(ctx, client, ServiceCreateInput{ProjectId: testAccProjectId, EnvironmentId: &f.environmentID, Name: f.name})
+	if err != nil {
+		return fmt.Errorf("create fixture service: %w", err)
+	}
+	f.serviceID = service.ServiceCreate.Id
+	return nil
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	client := testAccClient()
+	if accService.serviceID != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		result, err := deleteService(ctx, client, accService.serviceID)
+		cancel()
+		if err != nil || !result.ServiceDelete {
+			fmt.Fprintf(os.Stderr, "failed to delete acceptance service %s: %v\n", accService.serviceID, err)
+			code = 1
+		}
+	}
+	if accService.environmentID != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		result, err := deleteEnvironment(ctx, client, accService.environmentID)
+		cancel()
+		if err != nil || !result.EnvironmentDelete {
+			fmt.Fprintf(os.Stderr, "failed to delete acceptance environment %s: %v\n", accService.environmentID, err)
+			code = 1
+		}
+	}
+	os.Exit(code)
+}
+
+func testAccFixtureServiceConfig() string {
+	return fmt.Sprintf(`
+locals {
+  project_id = %q
+  environment_id = %q
+  service_id = %q
+}
+`, testAccProjectId, accService.environmentID, accService.serviceID)
+}
+
+func (f acceptanceService) expand(template string) string {
+	return strings.NewReplacer("{project}", testAccProjectId, "{environment_name}", f.name,
+		"{environment}", f.environmentID, "{service}", f.serviceID).Replace(template)
+}
+
+func (f acceptanceService) importID(template string) resource.ImportStateIdFunc {
+	return func(*terraform.State) (string, error) { return f.expand(template), nil }
+}
+
+func (f acceptanceService) checkAttr(name, key, template string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttr(name, key, f.expand(template))
+}
+
+// Expand import IDs for tests that manage their own environment in Terraform.
 func fillFixtureTemplate(state *terraform.State, template string) (string, error) {
 	environment, ok := state.RootModule().Resources["railway_environment.fixture"]
 	if !ok {
 		return "", fmt.Errorf("fixture environment is missing from state")
 	}
 
-	serviceId := ""
-	if strings.Contains(template, "{service}") {
-		service, ok := state.RootModule().Resources["railway_service.fixture"]
-		if !ok {
-			return "", fmt.Errorf("fixture service is missing from state")
-		}
-		serviceId = service.Primary.ID
-	}
-
 	replacer := strings.NewReplacer(
 		"{project}", environment.Primary.Attributes["project_id"],
 		"{environment_name}", environment.Primary.Attributes["name"],
 		"{environment}", environment.Primary.ID,
-		"{service}", serviceId,
 	)
 	return replacer.Replace(template), nil
 }
@@ -97,16 +161,6 @@ func fillFixtureTemplate(state *terraform.State, template string) (string, error
 func testAccFixtureImportStateId(template string) resource.ImportStateIdFunc {
 	return func(state *terraform.State) (string, error) {
 		return fillFixtureTemplate(state, template)
-	}
-}
-
-func testAccCheckFixtureAttr(name string, key string, template string) resource.TestCheckFunc {
-	return func(state *terraform.State) error {
-		expected, err := fillFixtureTemplate(state, template)
-		if err != nil {
-			return err
-		}
-		return resource.TestCheckResourceAttr(name, key, expected)(state)
 	}
 }
 
